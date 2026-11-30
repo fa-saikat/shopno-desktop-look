@@ -15,7 +15,7 @@ BUNDLE="$STAGE/shopno-test"
 mkdir -p "$BUNDLE/themes"
 
 python3 "$REPO_DIR/src/colors/make-palettes.py" > /dev/null
-"$REPO_DIR/install.sh" -d "$BUNDLE/themes" > /dev/null
+"$REPO_DIR/install.sh" --shopno -d "$BUNDLE/themes" > /dev/null
 cp "$REPO_DIR/tools/shopno-palette" "$REPO_DIR/tools/shopno-accent" "$REPO_DIR/tools/shopno-shell-mode" "$BUNDLE/"
 cp -r "$REPO_DIR/src/picom" "$BUNDLE/picom"
 cp "$REPO_DIR/src/xfwm4/render.py" "$BUNDLE/shopno-xfwm4-render.py"

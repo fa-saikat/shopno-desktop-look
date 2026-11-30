@@ -1,16 +1,7 @@
-shopno-gtk-theme (0.1.0-1) unstable; urgency=medium
+shopno-desktop-look (0.1.0-1) unstable; urgency=medium
 
-  * Initial release, based on the Fluent GTK theme.
-  * Shopno and Shopno-Dark GTK 3/4 themes: every color is a shopno_*
-    named color, 4px corners, accent-soft selection.
-  * xfwm4 frames drawn from the colors, 4px corners, at 1x and 2x
-    (Shopno-xhdpi).
-  * shopno-accent: accent and surface tint from the wallpaper, fixed
-    palettes for the Padma, Krishnachura and Borsha wallpapers, folder
-    icons of any SVG icon pack recolored to match. Runs at Xfce login
-    while a Shopno theme is selected.
-  * shopno-palette: switch to a shipped wallpaper and its palette.
-  * shopno-shell-mode: solid or blurred glass shell (picom), plain or
-    accent taskbar; picom configs for both.
+  * Initial release: shopno-gtk-themes (Padma, Krishnachura and Borsha GTK
+    and xfwm4 themes, light and dark), shopno-wallpapers, and the
+    shopno-desktop-look metapackage.
 
- -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 19:30:00 +0600
+ -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 23:30:00 +0600

@@ -1,0 +1,42 @@
+# Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
+
+pkgbase=shopno-desktop-look
+pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-wallpapers')
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ShopnoOS desktop look'
+arch=('any')
+url="https://github.com/fa-saikat/$pkgbase"
+license=('GPL-3.0-or-later')
+makedepends=('python' 'python-cairo' 'sassc')
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+# Built in CI from the checked-out tree; run updpkgsums before building
+# from the release tarball
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgbase-$pkgver"
+  # install.sh compiles the SASS and renders the xfwm4 frames itself.
+  rm -rf "$srcdir/themes"
+  ./install.sh -d "$srcdir/themes"
+  rm -f "$srcdir"/themes/*/COPYING
+}
+
+package_shopno-desktop-look() {
+  pkgdesc='ShopnoOS desktop look (metapackage): themes and wallpapers'
+  depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel")
+}
+
+package_shopno-gtk-themes() {
+  pkgdesc='Padma, Krishnachura and Borsha GTK and xfwm4 themes'
+  optdepends=('gtk-engine-murrine: GTK 2 apps')
+  install -dm755 "$pkgdir/usr/share/themes"
+  cp -r "$srcdir/themes/." "$pkgdir/usr/share/themes/"
+  install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
+
+package_shopno-wallpapers() {
+  pkgdesc='Padma, Krishnachura and Borsha wallpapers'
+  install -Dm644 -t "$pkgdir/usr/share/backgrounds" "$pkgbase-$pkgver"/src/wallpapers/*.jpg
+  install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
