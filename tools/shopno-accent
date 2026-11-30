@@ -12,7 +12,8 @@ Pipeline (Shopno Design System):
   -> accent for light and dark, tuned to >= 4.5:1 on bg-window and with its
   on-accent text -> surfaces and text tinted toward the wallpaper hue
   -> colors.css / colors-dark.css for GTK 3 and 4, xfwm4 frames
-  -> Papirus folder icons in the accent's hue (per-user overlay)
+  -> folder icons of the current icon pack in the accent's hue
+     (per-user overlay; any pack with flat SVG folders)
   -> reload GTK, icons and xfwm4 by toggling the theme names.
 
 The shipped wallpapers (shopno-{padma,krishnachura,borsha}-{light,dark}.*)
@@ -453,33 +454,35 @@ def write_themes(css, palette=None):
 
 # ===================================================================== icons
 #
-# Folder icons follow the accent, like papirus-folders but for any color
-# and per user: ~/.local/share/icons/<theme>/ holds only recolored folder
-# icons. GTK looks a theme name up in every icon dir, user dirs first, so
-# these win and every other icon still comes from the system theme.
+# Folder icons follow the accent, like papirus-folders but for any color,
+# any SVG icon pack, and per user. For the current icon theme (and its
+# -Dark/-Light siblings) ~/.local/share/icons/<theme>/ holds only recolored
+# folder icons. GTK looks a theme name up in every icon dir, user dirs
+# first, so these win and every other icon still comes from the theme.
+#
+# The pack's folder colors are detected, not hard-coded: the saturated
+# colors in its folder / folder-documents / user-home icons that share
+# one hue family. That family moves to the accent's hue at the pack's own
+# lightness and chroma, so folders keep their shading. Packs drawn with
+# PNGs or without a flat folder color are left alone.
 
-ICON_BASE = 'Papirus'
-ICON_VARIANTS = ['Papirus-Dark', 'Papirus-Light']
-# Papirus's blue folders: front, back, emblem (the symbol on special folders)
-ICON_COLORS = ['#5294e2', '#4877b1', '#1d344f']
-ICON_SOURCE_RE = re.compile(r'^(folder|user)-blue([-.]|$)')
 ICON_DATA = os.path.join(DATA_HOME, 'icons')
+ICON_SEARCH = [ICON_DATA, os.path.join(HOME, '.icons')] + \
+    [os.path.join(d, 'icons') for d in DATA_DIRS]
+FOLDER_NAME_RE = re.compile(r'^(folder|user|inode-directory)(-[\w-]+)?\.svg$')
+SEED_NAMES = ['folder.svg', 'folder-documents.svg', 'user-home.svg', 'folder-download.svg']
+HEX_RE = re.compile(r'#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b')
 
 
-def folder_colors(hue):
-    """Papirus's folder blues moved to `hue`, same lightness and chroma."""
-    out = {}
-    for c in ICON_COLORS:
-        L, C, _ = rgb_to_oklch(hex_to_rgb(c))
-        out[c] = rgb_to_hex(oklch_to_rgb(L, C, hue))
-    return out
-
-
-def icon_system_dir(name):
-    for d in DATA_DIRS:
-        p = os.path.join(d, 'icons', name)
-        if os.path.isfile(os.path.join(p, 'index.theme')):
-            return p
+def icon_theme_dir(name, skip_overlays=True):
+    """Where the real (non-overlay) theme lives, searching like GTK does."""
+    for base in ICON_SEARCH:
+        p = os.path.join(base, name)
+        if not os.path.isfile(os.path.join(p, 'index.theme')):
+            continue
+        if skip_overlays and os.path.exists(os.path.join(p, OVERLAY_MARK)):
+            continue
+        return p
     return None
 
 
@@ -488,90 +491,178 @@ def overlay_ok(path):
     return not os.path.exists(path) or os.path.exists(os.path.join(path, OVERLAY_MARK))
 
 
-def recolor_icons(hue):
-    """Write the folder overlays. Returns the front folder color, or None."""
-    system = icon_system_dir(ICON_BASE)
+def places_dirs(theme_dir):
+    """The theme's folder-icon directories, from its index.theme."""
+    import configparser
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(os.path.join(theme_dir, 'index.theme'), encoding='utf-8')
+        sec = cp['Icon Theme']
+    except (configparser.Error, KeyError):
+        return []
+    dirs = []
+    for key in ('Directories', 'ScaledDirectories'):
+        for d in sec.get(key, '').split(','):
+            d = d.strip()
+            if not d or 'symbolic' in d:
+                continue
+            ctx = cp[d].get('Context', '') if cp.has_section(d) else ''
+            if ctx == 'Places' or (not ctx and 'places' in d.lower()):
+                if os.path.isdir(os.path.join(theme_dir, d)) and d not in dirs:
+                    dirs.append(d)
+    return dirs
+
+
+def expand_hex(h):
+    h = h.lower()
+    return h if len(h) == 6 else ''.join(c * 2 for c in h)
+
+
+def detect_folder_colors(theme_dir, dirs):
+    """The pack's folder color family: {hex: count}. Empty if none found."""
+    counts = {}
+    for d in dirs:
+        for n in SEED_NAMES:
+            f = os.path.join(theme_dir, d, n)
+            if not os.path.isfile(f):
+                continue
+            try:
+                with open(f, errors='replace') as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            for h in HEX_RE.findall(text):
+                h = expand_hex(h)
+                counts[h] = counts.get(h, 0) + 1
+    sat = {}
+    for h, n in counts.items():
+        L, C, hue = rgb_to_oklch(hex_to_rgb(h))
+        if C >= 0.04 and 0.15 <= L <= 0.95:
+            sat[h] = (n, hue)
+    if not sat:
+        return {}
+    # the hue family that dominates the folder icons
+    main_hue = max(sat.items(), key=lambda kv: kv[1][0])[1][1]
+
+    def near(h):
+        return min(abs(h - main_hue), 360 - abs(h - main_hue)) <= 30
+    return {h: n for h, (n, hue) in sat.items() if near(hue)}
+
+
+def recolor_map(colors, hue):
+    out = {}
+    for h in colors:
+        L, C, _ = rgb_to_oklch(hex_to_rgb(h))
+        out[h] = rgb_to_hex(oklch_to_rgb(L, C, hue))
+    return out
+
+
+def icon_family(name):
+    """The theme and its installed light/dark siblings (Qogir, Qogir-Dark...)."""
+    base = re.sub(r'-(dark|light|Dark|Light)$', '', name)
+    names = [base, base + '-Dark', base + '-Light', base + '-dark', base + '-light']
+    seen, out = set(), []
+    for n in [name] + names:
+        if n not in seen and icon_theme_dir(n):
+            seen.add(n)
+            out.append(n)
+    return out
+
+
+def recolor_theme(name, hue):
+    """Overlay one icon theme. Returns (front color or None, message)."""
+    system = icon_theme_dir(name)
     if system is None:
-        log('icons: %s not installed, folders unchanged' % ICON_BASE)
-        return None
-    user = os.path.join(ICON_DATA, ICON_BASE)
-    if not overlay_ok(user):
-        log('icons: %s is a real install, not touching it' % user)
-        return None
-    colors = folder_colors(hue)
-    stamp = json.dumps(colors, sort_keys=True)
+        return None, '%s: not installed' % name
+    user = os.path.join(ICON_DATA, name)
+    if os.path.realpath(system) == os.path.realpath(user) or not overlay_ok(user):
+        return None, ('%s is installed in %s, which an overlay would replace; '
+                      'move it to ~/.icons or /usr/share/icons' % (name, ICON_DATA))
+    dirs = places_dirs(system)
+    colors = detect_folder_colors(system, dirs)
+    if not colors:
+        return None, '%s: no flat folder color found (PNG or gradient pack?)' % name
+    cmap = recolor_map(colors, hue)
+    front = cmap[max(colors, key=colors.get)]
+    stamp = json.dumps({'from': system, 'map': cmap}, sort_keys=True)
     mark = os.path.join(user, OVERLAY_MARK)
     if os.path.isfile(mark):
         with open(mark) as f:
             if f.read().strip() == stamp:
-                return colors[ICON_COLORS[0]]   # already this color
+                return front, '%s: unchanged' % name
 
-    pattern = re.compile('|'.join(re.escape(c) for c in ICON_COLORS), re.I)
+    alts = []
+    for h in cmap:
+        alts.append(h)
+        if h[0] == h[1] and h[2] == h[3] and h[4] == h[5]:
+            alts.append(h[0] + h[2] + h[4])          # #rgb shorthand
+    pattern = re.compile('#(%s)(?![0-9a-fA-F])' % '|'.join(alts), re.I)
+
+    def sub(m):
+        return cmap[expand_hex(m.group(0)[1:])]
+
     if os.path.isdir(user):
         shutil.rmtree(user)
-    os.makedirs(user)
+    store = os.path.join(user, '.recolored')
+    os.makedirs(store)
     shutil.copyfile(os.path.join(system, 'index.theme'), os.path.join(user, 'index.theme'))
 
-    recolored = {}
-    sizes = []
-    for size in sorted(os.listdir(system)):
-        src_dir = os.path.join(system, size, 'places')
-        if '@' in size or not os.path.isdir(src_dir):
-            continue
-        names = [n for n in os.listdir(src_dir) if n.endswith('.svg')]
-        targets = {}
-        for n in names:
-            real = os.path.realpath(os.path.join(src_dir, n))
-            # the generic names (folder.svg, user-home.svg, ...) that point
-            # at the blue set; the blue originals themselves stay blue
-            if os.path.islink(os.path.join(src_dir, n)) and \
-                    ICON_SOURCE_RE.match(os.path.basename(real)):
-                targets[n] = real
-        if not targets:
-            continue
-        dst_dir = os.path.join(user, size, 'places')
-        os.makedirs(dst_dir)
-        for n, real in targets.items():
-            if real not in recolored:
-                with open(real) as f:
-                    recolored[real] = pattern.sub(
-                        lambda m: colors[m.group(0).lower()], f.read())
-            with open(os.path.join(dst_dir, n), 'w') as f:
-                f.write(recolored[real])
-        sizes.append(size)
-        # HiDPI lookups use the <size>@2x dirs, which Papirus links to <size>
-        if os.path.isdir(os.path.join(system, size + '@2x')):
-            os.symlink(size, os.path.join(user, size + '@2x'))
-
-    # Papirus-Dark/-Light reuse Papirus's folder dirs; mirror that.
-    for variant in ICON_VARIANTS:
-        vsys = icon_system_dir(variant)
-        vuser = os.path.join(ICON_DATA, variant)
-        if vsys is None or not overlay_ok(vuser):
-            continue
-        if os.path.isdir(vuser):
-            shutil.rmtree(vuser)
-        os.makedirs(vuser)
-        shutil.copyfile(os.path.join(vsys, 'index.theme'), os.path.join(vuser, 'index.theme'))
-        for size in sizes:
-            # only where the variant's places dir *is* Papirus's (whole size
-            # dir linked, or just places/ linked, depending on the size)
-            vplaces = os.path.join(vsys, size, 'places')
-            if os.path.realpath(vplaces) != os.path.realpath(os.path.join(system, size, 'places')):
+    written = {}     # source realpath -> stored file (dedupe across sizes/@2x)
+    count = 0
+    for d in dirs:
+        src_dir = os.path.join(system, d)
+        for n in os.listdir(src_dir):
+            if not FOLDER_NAME_RE.match(n):
                 continue
-            os.makedirs(os.path.join(vuser, size))
-            os.symlink(os.path.join('..', '..', ICON_BASE, size, 'places'),
-                       os.path.join(vuser, size, 'places'))
-            os.symlink(size, os.path.join(vuser, size + '@2x'))
-        with open(os.path.join(vuser, OVERLAY_MARK), 'w') as f:
-            f.write(stamp + '\n')
-        update_icon_cache(vuser)
-
+            real = os.path.realpath(os.path.join(src_dir, n))
+            if real not in written:
+                try:
+                    with open(real, errors='replace') as f:
+                        text = f.read()
+                except OSError:
+                    continue
+                new = pattern.sub(sub, text)
+                if new == text:
+                    written[real] = None          # not a folder-colored icon
+                    continue
+                stored = os.path.join(store, '%d.svg' % len(written))
+                with open(stored, 'w') as f:
+                    f.write(new)
+                written[real] = stored
+            if written[real]:
+                dst_dir = os.path.join(user, d)
+                os.makedirs(dst_dir, exist_ok=True)
+                os.symlink(os.path.relpath(written[real], dst_dir), os.path.join(dst_dir, n))
+                count += 1
     with open(mark, 'w') as f:
         f.write(stamp + '\n')
     update_icon_cache(user)
-    log('icons: %d folder icons recolored to %s' % (len(recolored), colors[ICON_COLORS[0]]))
-    return colors[ICON_COLORS[0]]
+    return front, '%s: %d folder icons -> %s (from %s)' % (
+        name, count, front, ', '.join(sorted(colors)))
+
+
+LAST_ICON_NOTE = None
+
+
+def recolor_icons(hue, theme=None):
+    """Recolor the current icon theme's family. Returns the front color;
+    if the current theme couldn't be recolored, LAST_ICON_NOTE says why."""
+    global LAST_ICON_NOTE
+    LAST_ICON_NOTE = None
+    theme = theme or xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
+    if not theme:
+        return None
+    front = None
+    for name in icon_family(theme) or [theme]:
+        f, msg = recolor_theme(name, hue)
+        log('icons: ' + msg)
+        if name == theme and f is None:
+            LAST_ICON_NOTE = msg
+            if 'move it' in msg:
+                print('shopno-accent: folder icons: ' + msg, file=sys.stderr)
+        front = front or f
+    return front
 
 
 def update_icon_cache(path):
@@ -583,7 +674,9 @@ def update_icon_cache(path):
 
 
 def remove_icon_overlays():
-    for name in [ICON_BASE] + ICON_VARIANTS:
+    if not os.path.isdir(ICON_DATA):
+        return
+    for name in os.listdir(ICON_DATA):
         p = os.path.join(ICON_DATA, name)
         if os.path.isdir(p) and os.path.exists(os.path.join(p, OVERLAY_MARK)):
             shutil.rmtree(p)
@@ -634,12 +727,14 @@ def current_wallpaper():
     return None
 
 
-def reload_desktop(icons=False):
+def reload_desktop(icons=False, only_icons=False):
     icon_theme = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
-    if icons and icon_theme and icon_theme.startswith(ICON_BASE):
+    if icons and icon_theme:
         xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName', '-s', 'hicolor')
-        time.sleep(0.3)
+        time.sleep(1.0)    # shorter toggles can be coalesced and missed
         xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName', '-s', icon_theme)
+    if only_icons:
+        return
     gtk = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
     if gtk and gtk.startswith('Shopno'):
         xfconf('-c', 'xsettings', '-p', '/Net/ThemeName', '-s', 'Adwaita')
@@ -722,6 +817,8 @@ def apply(image, dry_run=False, reload=True):
     folders = recolor_icons(hue) if hue is not None and not NO_ICONS else None
     if folders:
         info['folders'] = folders
+    elif LAST_ICON_NOTE:
+        info['folders_note'] = LAST_ICON_NOTE
     if not cairo_ok and not palette:
         info['note'] = 'python3-cairo missing: window frames not recolored'
     with open(os.path.join(STATE_DIR, 'state.json'), 'w') as f:
@@ -774,8 +871,34 @@ def stop_watcher():
         pass
 
 
+def monitor(channel, events):
+    """Feed (channel, property) for every change on an xfconf channel."""
+    while True:
+        try:
+            proc = subprocess.Popen(['xfconf-query', '-c', channel, '-m'],
+                                    stdout=subprocess.PIPE, text=True)
+        except FileNotFoundError:
+            events.put(('error', 'xfconf-query not found'))
+            return
+        for line in proc.stdout:
+            events.put((channel, line.split(':', 1)[-1].strip()))
+        proc.wait()
+        time.sleep(2)              # xfconfd restarted; reconnect
+
+
+def current_accent_hue():
+    try:
+        with open(os.path.join(STATE_DIR, 'colors.css')) as f:
+            return accent_hue(f.read())
+    except OSError:
+        return None
+
+
 def watch():
-    """Re-apply whenever xfdesktop's wallpaper changes. One per user."""
+    """Re-apply when the wallpaper changes; recolor folders when the icon
+    pack changes. One per user."""
+    import queue
+    import threading
     if watcher_pid():
         print('shopno-accent: already watching (pid %d)' % watcher_pid())
         return
@@ -787,17 +910,18 @@ def watch():
     if wp:
         apply(wp)
         last = wp
+    last_icons = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
+
+    events = queue.Queue()
+    for channel in ('xfce4-desktop', 'xsettings'):
+        threading.Thread(target=monitor, args=(channel, events), daemon=True).start()
     while True:
-        try:
-            proc = subprocess.Popen(['xfconf-query', '-c', 'xfce4-desktop', '-m'],
-                                    stdout=subprocess.PIPE, text=True)
-        except FileNotFoundError:
-            sys.exit('shopno-accent: xfconf-query not found')
-        for line in proc.stdout:
-            if 'last-image' not in line:
-                continue
+        channel, prop = events.get()
+        if channel == 'error':
+            sys.exit('shopno-accent: ' + prop)
+
+        if channel == 'xfce4-desktop' and prop.endswith('last-image'):
             time.sleep(0.5)        # let xfdesktop finish setting every monitor
-            prop = line.split(':', 1)[-1].strip()
             wp = xfconf('-c', 'xfce4-desktop', '-p', prop) or current_wallpaper()
             if wp and wp != last and wp == last_applied():
                 last = wp          # someone ran shopno-accent for it already
@@ -808,8 +932,22 @@ def watch():
                     last = wp
                 except Exception as e:  # keep watching on a bad image
                     print('shopno-accent: %s: %s' % (wp, e), file=sys.stderr)
-        proc.wait()
-        time.sleep(2)              # xfconfd restarted; reconnect
+
+        elif channel == 'xsettings' and prop == '/Net/IconThemeName':
+            time.sleep(0.6)        # our own reload toggles through hicolor
+            theme = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
+            if not theme or theme == 'hicolor' or theme == last_icons:
+                continue
+            last_icons = theme
+            hue = current_accent_hue()
+            if hue is None:
+                continue
+            try:
+                if recolor_icons(hue, theme):
+                    print('shopno-accent: folder icons of %s recolored' % theme)
+                    reload_desktop(icons=True, only_icons=True)
+            except Exception as e:
+                print('shopno-accent: icons %s: %s' % (theme, e), file=sys.stderr)
 
 
 def main():
@@ -820,7 +958,7 @@ def main():
     ap.add_argument('--stop', action='store_true', help='stop a running --watch')
     ap.add_argument('--no-icons', action='store_true', help="don't recolor folder icons")
     ap.add_argument('--remove-icons', action='store_true',
-                    help='remove the recolored folder icons (back to Papirus blue)')
+                    help='remove the recolored folder icons (back to the pack\'s own)')
     ap.add_argument('--dry-run', action='store_true', help='print tokens, write nothing')
     ap.add_argument('--no-reload', action='store_true', help="write files but don't reload the desktop")
     ap.add_argument('--extract', action='store_true',

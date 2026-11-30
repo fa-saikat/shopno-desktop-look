@@ -91,9 +91,9 @@ fi
 # 3. Theme names. Setting a name reloads it; toggle when it doesn't change.
 #    The icon theme too, so open windows pick up the recolored folders.
 icon_theme="$(xfconf-query -c xsettings -p /Net/IconThemeName 2> /dev/null || true)"
-if [[ "$icon_theme" == Papirus* ]]; then
+if [[ -n "$icon_theme" && "$icon_theme" != hicolor ]]; then
   xfconf-query -c xsettings -p /Net/IconThemeName -s hicolor
-  sleep 0.3
+  sleep 1   # shorter toggles can be coalesced and missed
   xfconf-query -c xsettings -p /Net/IconThemeName -s "$icon_theme"
 fi
 if [[ "$current_theme" == "$target_theme" ]]; then

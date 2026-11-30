@@ -94,11 +94,10 @@ X-GNOME-Autostart-enabled=true
 DESKTOP
 setsid -f "$BIN_DIR/shopno-accent" --watch > "$ACCENT_STATE/watch.log" 2>&1 < /dev/null
 
-icon_theme="$(xfconf-query -c xsettings -p /Net/IconThemeName 2> /dev/null || true)"
-if [[ "$icon_theme" != Papirus* ]]; then
-  echo "Note: folder icons follow the accent with the Papirus icon theme"
-  echo "      (you use '$icon_theme'). Try: sudo apt install papirus-icon-theme"
-  echo "      then pick Papirus in Settings > Appearance > Icons."
+# Folder icons: say what happened with the current icon pack.
+note="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("folders") and "recolored to " + d["folders"] or d.get("folders_note", ""))' "$ACCENT_STATE/state.json" 2> /dev/null || true)"
+if [[ -n "$note" ]]; then
+  echo "Folder icons: $note"
 fi
 
 if ! python3 -c 'import cairo' 2> /dev/null; then
@@ -118,7 +117,9 @@ HiDPI (2x) window frames: Settings > Window Manager > Shopno-xhdpi
 (shopno-palette keeps whichever you pick).
 
 Any wallpaper now recolors the theme: pick one in Desktop settings and
-the accent, surface tint and Papirus folder icons follow it (log: $ACCENT_STATE/watch.log).
+the accent, surface tint and folder icons follow it (any icon pack with
+flat SVG folders: Qogir, Papirus, Adwaita, Breeze, ...; switching packs in
+Appearance settings recolors the new one too) (log: $ACCENT_STATE/watch.log).
 Apply by hand / check what it picked:
   shopno-accent -v
   cat $ACCENT_STATE/state.json
