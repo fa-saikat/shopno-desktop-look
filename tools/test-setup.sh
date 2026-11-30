@@ -44,6 +44,7 @@ if [[ "${1:-}" == "--revert" ]]; then
     rm -f "$STATE" "$STATE.wallpapers"
   fi
   "$BIN_DIR/shopno-accent" --stop > /dev/null 2>&1 || true
+  "$BIN_DIR/shopno-accent" --remove-icons > /dev/null 2>&1 || true
   rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$WALL_DIR" "$AUTOSTART" "$ACCENT_STATE"
   for tool in "${TOOLS[@]}"; do rm -f "$BIN_DIR/$tool"; done
   echo "Reverted."
@@ -93,6 +94,13 @@ X-GNOME-Autostart-enabled=true
 DESKTOP
 setsid -f "$BIN_DIR/shopno-accent" --watch > "$ACCENT_STATE/watch.log" 2>&1 < /dev/null
 
+icon_theme="$(xfconf-query -c xsettings -p /Net/IconThemeName 2> /dev/null || true)"
+if [[ "$icon_theme" != Papirus* ]]; then
+  echo "Note: folder icons follow the accent with the Papirus icon theme"
+  echo "      (you use '$icon_theme'). Try: sudo apt install papirus-icon-theme"
+  echo "      then pick Papirus in Settings > Appearance > Icons."
+fi
+
 if ! python3 -c 'import cairo' 2> /dev/null; then
   echo "Note: python3-cairo isn't installed, so window frames won't follow"
   echo "      non-Shopno wallpapers. Fix: sudo apt install python3-cairo"
@@ -110,7 +118,7 @@ HiDPI (2x) window frames: Settings > Window Manager > Shopno-xhdpi
 (shopno-palette keeps whichever you pick).
 
 Any wallpaper now recolors the theme: pick one in Desktop settings and
-the accent and surface tint follow it (log: $ACCENT_STATE/watch.log).
+the accent, surface tint and Papirus folder icons follow it (log: $ACCENT_STATE/watch.log).
 Apply by hand / check what it picked:
   shopno-accent -v
   cat $ACCENT_STATE/state.json

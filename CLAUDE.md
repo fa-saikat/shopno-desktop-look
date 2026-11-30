@@ -16,7 +16,7 @@ A desktop that feels alive like Windows 11 without copying it:
 3. Set radius to 4px across widgets (buttons, entries, popovers, menus, tooltips, selection). Pills only for switches, slider thumbs, badges.
 4. xfwm4 theme: titlebar `bg-sidebar`, controls on the right (minimize, maximize, close), close hover `danger`, 4px corners on all four sides (0 when maximized). Test at 1x and 2x.
 5. `shopno-accent` script (Python): wallpaper path → dominant color → light/dark accent tuned to pass 4.5:1 on `bg-window` → surfaces tinted 4–8% toward the wallpaper hue → write `~/.config/shopno/colors.css` (and/or the theme's colors file) → reload by toggling the theme name through `xfconf-query -c xsettings -p /Net/ThemeName`. Hook it to wallpaper changes (watch `xfconf-query -c xfce4-desktop -m`). Shipped wallpapers (Padma, Krishnachura, Borsha) use the fixed palettes below instead of extraction.
-6. Folder icons: recolor the icon theme's folder SVGs from the accent (same approach as `papirus-folders`), then refresh the icon cache.
+6. Folder icons: recolor the icon theme's folder SVGs from the accent (same approach as `papirus-folders`), then refresh the icon cache. The icon theme is Papirus (`papirus-icon-theme` from Debian), not a separate Shopno icon theme: `shopno-accent` writes the recolored folders into a per-user overlay in `~/.local/share/icons/Papirus*`.
 7. Shell modes: **solid** (default, xfwm4 compositor shadows, no blur) and **blur** (xfwm4 compositor off, picom with `dual_kawase`, `bg-shell-glass` on panel/menu/notifications). Optional **accent taskbar**. Ship both picom configs.
 8. Package as a `.deb` for the ShopnoOS apt repo, including the Hind Siliguri font files.
 

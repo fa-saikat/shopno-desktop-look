@@ -50,6 +50,12 @@ shopno-accent --stop           # stop the watcher
   is updated in place. For a system-wide install it creates a per-user overlay
   in `~/.local/share/themes` (symlinks plus our own colors and frames), which
   GTK and xfwm4 use first. It reloads by toggling the theme names.
+- Folder icons follow the accent with the Papirus icon theme
+  (`papirus-icon-theme`): it writes recolored copies of the folder icons
+  into a per-user overlay in `~/.local/share/icons/Papirus{,-Dark,-Light}`,
+  keeping Papirus's lightness and moving its folder blues to the accent's
+  hue. Every other icon still comes from the system Papirus.
+  `shopno-accent --remove-icons` puts the blue folders back.
 - It needs `python3-gi` (GdkPixbuf) and `python3-cairo` (frames for extracted
   colors; the palettes ship pre-rendered frames).
 
