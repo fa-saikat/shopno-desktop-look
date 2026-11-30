@@ -1,5 +1,5 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: shopno-gtk-theme
+Upstream-Name: shopno-gtk-themes
 Upstream-Contact: FA Saikat <fahimabrar.saikat@gmail.com>
 Source: https://github.com/fa-saikat/shopno-gtk-theme
 
@@ -10,8 +10,7 @@ License: GPL-3+
 Comment: Forked from the Fluent GTK theme,
  https://github.com/vinceliuice/Fluent-gtk-theme
 
-Files: tools/* src/xfwm4/render.py src/colors/* src/picom/* src/autostart/*
- packaging/*
+Files: src/xfwm4/render.py src/colors/* packaging/*
 Copyright: 2026 FA Saikat
 License: GPL-3+
 

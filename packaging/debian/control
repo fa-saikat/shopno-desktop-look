@@ -1,4 +1,4 @@
-Source: shopno-gtk-theme
+Source: shopno-gtk-themes
 Section: x11
 Priority: optional
 Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
@@ -13,29 +13,18 @@ Vcs-Browser: https://github.com/fa-saikat/shopno-gtk-theme
 Vcs-Git: https://github.com/fa-saikat/shopno-gtk-theme.git
 Rules-Requires-Root: no
 
-Package: shopno-gtk-theme
+Package: shopno-gtk-themes
 Architecture: all
 Depends:
- gir1.2-gdkpixbuf-2.0,
- python3,
- python3-cairo,
- python3-gi,
- xfconf,
  ${misc:Depends},
 Recommends:
  gtk2-engines-murrine,
- picom,
- x11-xserver-utils,
-Description: Shopno GTK and xfwm4 theme for Xfce, with wallpaper accents
- The ShopnoOS desktop theme: GTK 3 and 4 themes Shopno and Shopno-Dark,
- matching xfwm4 frames at 1x and 2x (Shopno-xhdpi), and the Shopno
- wallpapers Padma, Krishnachura and Borsha.
+Description: Padma, Krishnachura and Borsha GTK and xfwm4 themes
+ The ShopnoOS desktop themes, each in light and dark: Padma, Padma Dark,
+ Krishnachura, Krishnachura Dark, Borsha and Borsha Dark. Each theme
+ covers GTK 2, 3 and 4 and xfwm4, with 4px corners and an accent color
+ and surface tint taken from its matching wallpaper.
  .
- The accent color and a slight surface tint follow the wallpaper.
- shopno-accent takes them from any wallpaper and recolors the folder icons
- of the current icon pack; it runs at login and follows wallpaper changes
- while a Shopno theme is selected. shopno-palette switches to a shipped
- wallpaper and its fixed palette. shopno-shell-mode switches the taskbar,
- menu and notifications between solid and blurred glass (with picom).
+ The six wallpapers are installed in /usr/share/backgrounds.
  .
  Based on the Fluent GTK theme by vinceliuice.

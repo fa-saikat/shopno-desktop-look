@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Build the shopno-gtk-theme .deb into release/.
+# Build the shopno-gtk-themes .deb into release/.
 # Needs: dpkg-dev debhelper sassc python3-cairo
 #
 #   release/make-deb.sh

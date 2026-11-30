@@ -43,5 +43,7 @@ jobs:
       - name: Install
         run: |
           ./install.sh -d "$PWD/staging"
-          test -f staging/Shopno-Dark-xhdpi/xfwm4/themerc
+          test -f "staging/Padma Dark/xfwm4/themerc"
+          ./install.sh --shopno -d "$PWD/staging-shopno"
+          test -f staging-shopno/Shopno-Dark-xhdpi/xfwm4/themerc
 

@@ -1,0 +1,25 @@
+# Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
+
+pkgname=shopno-gtk-themes
+_repo=shopno-gtk-theme
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Padma, Krishnachura and Borsha GTK and xfwm4 themes'
+arch=('any')
+url="https://github.com/fa-saikat/$_repo"
+license=('GPL-3.0-or-later')
+makedepends=('python' 'python-cairo' 'sassc')
+optdepends=('gtk-engine-murrine: GTK 2 apps')
+source=("$_repo-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+# Built in CI from the checked-out tree; run updpkgsums before building
+# from the release tarball
+sha256sums=('SKIP')
+
+package() {
+  cd "$_repo-$pkgver"
+  # install.sh compiles the SASS and renders the xfwm4 frames itself.
+  ./install.sh -d "$pkgdir/usr/share/themes"
+  rm -f "$pkgdir"/usr/share/themes/*/COPYING
+  install -Dm644 -t "$pkgdir/usr/share/backgrounds" src/wallpapers/*.jpg
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

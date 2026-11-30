@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 
-PKG := $(CURDIR)/debian/shopno-gtk-theme
+PKG := $(CURDIR)/debian/shopno-gtk-themes
 
 %:
 	dh $@
@@ -10,15 +10,10 @@ override_dh_auto_build:
 
 override_dh_auto_install:
 	./install.sh -d $(PKG)/usr/share/themes
-	# The license is in /usr/share/doc/shopno-gtk-theme/copyright.
+	# The license is in /usr/share/doc/shopno-gtk-themes/copyright.
 	rm -f $(PKG)/usr/share/themes/*/COPYING
-	install -Dm755 -t $(PKG)/usr/bin \
-		tools/shopno-accent tools/shopno-palette tools/shopno-shell-mode
-	install -Dm755 src/xfwm4/render.py $(PKG)/usr/share/shopno/xfwm4-render.py
-	install -Dm644 -t $(PKG)/usr/share/shopno/picom src/picom/*.conf
-	install -Dm644 -t $(PKG)/usr/share/backgrounds/shopno src/wallpapers/*.jpg
-	install -Dm644 -t $(PKG)/etc/xdg/autostart src/autostart/shopno-accent.desktop
+	install -Dm644 -t $(PKG)/usr/share/backgrounds src/wallpapers/*.jpg
 
 override_dh_auto_clean:
-	rm -f src/_sass/*-temp.scss src/gtk/3.0/*-temp.scss src/gtk/4.0/*-temp.scss
+	rm -f src/_sass/*-temp.scss
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
