@@ -21,6 +21,9 @@ for theme in Padma Krishnachura Borsha; do
     for f in gtk-2.0/gtkrc gtk-3.0/gtk.css gtk-3.0/colors.css gtk-4.0/gtk.css xfwm4/themerc; do
       test -f "$dir/$f" || { echo "missing: $dir/$f" >&2; exit 1; }
     done
+    # GTK 2 is recolored from the palette: no Fluent blue left
+    ! grep -qi '#0078D4' "$dir/gtk-2.0/gtkrc"
+    test "$(ls "$dir/gtk-2.0/assets" | wc -l)" -gt 100
   done
 done
 

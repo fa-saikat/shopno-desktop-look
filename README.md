@@ -205,6 +205,10 @@ SASS builds.
   written as GTK CSS expressions (`alpha()`, `mix()`, `shade()`) through
   `gtkalpha()`, `gtkmix()`, `gtkdarken()` and `gtklighten()`.
 - `src/_sass/_variables.scss` holds the radius, motion and elevation values.
+- `src/gtk-2.0/recolor.py` builds each theme's GTK 2 directory from its
+  colors file (GTK 2 can't read named colors): the `gtkrc` color scheme, and
+  Fluent's images recolored by splitting each pixel into an accent part and
+  a grey part and rebuilding both from the palette.
 - `src/xfwm4/render.py` draws the xfwm4 window frame from a colors file
   (xfwm4 can't read GTK named colors), at 1x or 2x:
   `python3 src/xfwm4/render.py src/colors/colors.css /tmp/xfwm4 --scale 2`
@@ -214,8 +218,7 @@ SASS builds.
 - GTK 4: the CSS is built from the same tokens, but some widgets are still
   drawn from Fluent's PNG assets, and libadwaita apps use their own fixed
   accent colors.
-- GTK 2, labwc (Wayland) decorations and the thumbnails still use Fluent's
-  colors.
+- labwc (Wayland) decorations and the thumbnails still use Fluent's colors.
 - xfwm4 draws one compositor shadow, so windows get an approximation of
   elevation 2.
 - Qt apps need Kvantum with matching values.
