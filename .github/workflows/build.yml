@@ -1,0 +1,47 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build:
+    name: Debian 13
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      # git first, so the checkout is a repository and `git diff` works
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git sassc python3 python3-cairo python3-gi gir1.2-gdkpixbuf-2.0
+
+      - uses: actions/checkout@v4
+
+      - name: Check the tools
+        run: |
+          for f in tools/shopno-accent tools/shopno-shell-mode src/xfwm4/render.py \
+                   src/colors/make-palettes.py; do
+            python3 -m py_compile "$f"
+          done
+          for f in install.sh parse-sass.sh tools/shopno-palette tools/*.sh release/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Palettes are up to date and pass contrast
+        run: |
+          python3 src/colors/make-palettes.py
+          # The checkout belongs to another uid than the container's root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code src/colors/palettes
+
+      - name: Install
+        run: |
+          ./install.sh -d "$PWD/staging"
+          test -f staging/Shopno-Dark-xhdpi/xfwm4/themerc
+

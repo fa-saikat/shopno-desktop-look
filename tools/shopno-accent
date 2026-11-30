@@ -934,9 +934,16 @@ def current_accent_hue():
         return None
 
 
+def shopno_active():
+    """True while a Shopno GTK theme is selected. The watcher autostarts for
+    every Xfce user, so it leaves other themes and their icons alone."""
+    return (xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') or '').startswith('Shopno')
+
+
 def watch():
     """Re-apply when the wallpaper changes; recolor folders when the icon
-    pack changes. One per user."""
+    pack changes. One per user. Idle while the GTK theme isn't Shopno;
+    switching to Shopno applies the current wallpaper."""
     import queue
     import threading
     if watcher_pid():
@@ -947,7 +954,7 @@ def watch():
         f.write(str(os.getpid()))
     last = None
     wp = current_wallpaper()
-    if wp:
+    if wp and shopno_active():
         apply(wp)
         last = wp
     last_icons = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
@@ -960,7 +967,21 @@ def watch():
         if channel == 'error':
             sys.exit('shopno-accent: ' + prop)
 
-        if channel == 'xfce4-desktop' and prop.endswith('last-image'):
+        if channel == 'xsettings' and prop == '/Net/ThemeName':
+            # Switched to Shopno: apply the current wallpaper once. Our own
+            # reloads toggle the name too; the wallpaper is `last` by then.
+            time.sleep(0.6)
+            wp = current_wallpaper()
+            if wp and wp != last and shopno_active() and os.path.isfile(wp):
+                try:
+                    apply(wp)
+                    last = wp
+                except Exception as e:
+                    print('shopno-accent: %s: %s' % (wp, e), file=sys.stderr)
+
+        elif channel == 'xfce4-desktop' and prop.endswith('last-image'):
+            if not shopno_active():
+                continue
             time.sleep(0.5)        # let xfdesktop finish setting every monitor
             wp = xfconf('-c', 'xfce4-desktop', '-p', prop) or current_wallpaper()
             if wp and wp != last and wp == last_applied():
@@ -976,7 +997,7 @@ def watch():
         elif channel == 'xsettings' and prop == '/Net/IconThemeName':
             time.sleep(0.6)        # our own reload toggles through hicolor
             theme = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
-            if not theme or theme == 'hicolor' or theme == last_icons:
+            if not theme or theme == 'hicolor' or theme == last_icons or not shopno_active():
                 continue
             last_icons = theme
             hue = current_accent_hue()

@@ -1,0 +1,34 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: shopno-gtk-theme
+Upstream-Contact: FA Saikat <fahimabrar.saikat@gmail.com>
+Source: https://github.com/fa-saikat/shopno-gtk-theme
+
+Files: *
+Copyright: 2021-2026 Vince Liuice (vinceliuice)
+           2026 FA Saikat
+License: GPL-3+
+Comment: Forked from the Fluent GTK theme,
+ https://github.com/vinceliuice/Fluent-gtk-theme
+
+Files: tools/* src/xfwm4/render.py src/colors/* src/picom/* src/autostart/*
+ packaging/*
+Copyright: 2026 FA Saikat
+License: GPL-3+
+
+Files: src/wallpapers/*
+Copyright: 2026 FA Saikat
+License: GPL-3+
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in "/usr/share/common-licenses/GPL-3".

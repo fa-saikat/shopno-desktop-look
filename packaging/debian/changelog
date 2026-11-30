@@ -1,0 +1,7 @@
+shopno-gtk-theme (0.1.0-1) unstable; urgency=medium
+
+  * Initial release: Shopno and Shopno-Dark GTK and xfwm4 themes,
+    shopno-accent, shopno-palette, shopno-shell-mode, picom configs and
+    the Padma, Krishnachura and Borsha wallpapers.
+
+ -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 12:00:00 +0600
