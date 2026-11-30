@@ -150,16 +150,18 @@ EOF
   cp -r "$SRC_DIR/gtk/assets/"*.png "$THEME_DIR/gtk-4.0/assets"
   cp -r "$SRC_DIR/gtk/thumbnail${ELSE_DARK:-}.png" "$THEME_DIR/gtk-3.0/thumbnail.png"
 
-  # GTK 2 (legacy apps; fixed colors)
+  # xfwm4 and GTK 2 colors come from the variant's colors file.
+  local colors_file="$colors_dir/colors${ELSE_DARK:+-dark}.css"
+
+  # GTK 2 can't read named colors: gtkrc's color scheme and the images are
+  # recolored from the palette (src/gtk-2.0/recolor.py).
   mkdir -p "$THEME_DIR/gtk-2.0"
   cp -r "$SRC_DIR/gtk-2.0/common/"{apps.rc,hacks.rc,main.rc} "$THEME_DIR/gtk-2.0"
-  cp -r "$SRC_DIR/gtk-2.0/assets-folder/assets${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/assets"
-  cp -r "$SRC_DIR/gtk-2.0/gtkrc${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/gtkrc"
+  python3 "$SRC_DIR/gtk-2.0/recolor.py" "$colors_file" "${ELSE_DARK:+dark}${ELSE_LIGHT:+light}" "$THEME_DIR/gtk-2.0"
 
-  # xfwm4: rendered from the variant's colors file. An xfwm4 theme holds
+  # xfwm4: rendered from the same colors file. An xfwm4 theme holds
   # one size, so 2x frames go into a separate window-manager-only theme:
   # "<name> HiDPI" (pick it in Settings > Window Manager on 2x screens).
-  local colors_file="$colors_dir/colors${ELSE_DARK:+-dark}.css"
   python3 "$SRC_DIR/xfwm4/render.py" "$colors_file" "$THEME_DIR/xfwm4" --scale 1
 
   if [[ -n "$palette" ]]; then
