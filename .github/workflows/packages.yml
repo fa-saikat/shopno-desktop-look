@@ -119,7 +119,9 @@ jobs:
           test -x /usr/bin/shopno-shell-mode
           test -f /usr/share/shopno/picom/picom-blur.conf
           test -f /usr/share/shopno/picom/picom-solid.conf
-          test -f /etc/xdg/autostart/shopno-accent.desktop
+          test -f /etc/xdg/autostart/shopno-accent-watcher.desktop
+          test ! -e /etc/xdg/autostart/shopno-accent.desktop
+          dpkg -s picom > /dev/null
           test "$(ls /usr/share/backgrounds/shopno/*.jpg | wc -l)" = 6
           # Extraction and frame rendering work with the installed dependencies
           shopno-accent --dry-run --extract --image /usr/share/backgrounds/shopno/shopno-borsha-light.jpg

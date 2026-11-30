@@ -17,7 +17,7 @@ override_dh_auto_install:
 	install -Dm755 src/xfwm4/render.py $(PKG)/usr/share/shopno/xfwm4-render.py
 	install -Dm644 -t $(PKG)/usr/share/shopno/picom src/picom/*.conf
 	install -Dm644 -t $(PKG)/usr/share/backgrounds/shopno src/wallpapers/*.jpg
-	install -Dm644 -t $(PKG)/etc/xdg/autostart src/autostart/shopno-accent.desktop
+	install -Dm644 -t $(PKG)/etc/xdg/autostart src/autostart/shopno-accent-watcher.desktop
 
 override_dh_auto_clean:
 	rm -f src/_sass/*-temp.scss src/gtk/3.0/*-temp.scss src/gtk/4.0/*-temp.scss

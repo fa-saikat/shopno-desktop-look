@@ -12,7 +12,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 BIN_DIR="$HOME/.local/bin"
 WALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/shopno"
-AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/shopno-accent.desktop"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/shopno-accent-test.desktop"
 ACCENT_STATE="${XDG_CONFIG_HOME:-$HOME/.config}/shopno"
 TOOLS=(shopno-palette shopno-accent shopno-shell-mode shopno-xfwm4-render.py)
 PICOM_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/shopno/picom"
@@ -94,7 +94,7 @@ mkdir -p "$(dirname "$AUTOSTART")"
 cat > "$AUTOSTART" << DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Shopno accent
+Name=Shopno accent (test bundle)
 Comment=Take the accent color from the wallpaper
 Exec=$BIN_DIR/shopno-accent --watch
 OnlyShowIn=XFCE;

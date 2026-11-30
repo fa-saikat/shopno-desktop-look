@@ -120,7 +120,7 @@ It installs:
 | `/usr/share/shopno/xfwm4-render.py` | xfwm4 frames for extracted colors |
 | `/usr/share/shopno/picom/picom-{blur,solid}.conf` | shell mode configs |
 | `/usr/share/backgrounds/shopno/` | the six wallpapers |
-| `/etc/xdg/autostart/shopno-accent.desktop` | `shopno-accent --watch` at Xfce login |
+| `/etc/xdg/autostart/shopno-accent-watcher.desktop` | `shopno-accent --watch` at Xfce login |
 
 The watcher does nothing while the GTK theme isn't Shopno, and applies the
 current wallpaper when a Shopno theme is picked. Per-user colors go into

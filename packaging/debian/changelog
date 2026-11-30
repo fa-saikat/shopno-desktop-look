@@ -1,3 +1,14 @@
+shopno-gtk-theme (0.1.1-1) unstable; urgency=medium
+
+  * Depend on picom (blur mode) and x11-xserver-utils (wallpaper on every
+    monitor) instead of recommending them.
+  * Rename the autostart entry to shopno-accent-watcher.desktop, so a
+    leftover per-user shopno-accent.desktop (for example the test bundle's,
+    hidden in Session and Startup) no longer keeps the watcher from
+    starting. The old /etc/xdg/autostart/shopno-accent.desktop is removed.
+
+ -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 21:00:00 +0600
+
 shopno-gtk-theme (0.1.0-1) unstable; urgency=medium
 
   * Initial release, based on the Fluent GTK theme.
