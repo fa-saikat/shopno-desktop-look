@@ -156,13 +156,20 @@ EOF
   cp -r "$SRC_DIR/gtk-2.0/assets-folder/assets${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/assets"
   cp -r "$SRC_DIR/gtk-2.0/gtkrc${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/gtkrc"
 
-  # xfwm4: rendered from the variant's colors file.
+  # xfwm4: rendered from the variant's colors file. An xfwm4 theme holds
+  # one size, so 2x frames go into a separate window-manager-only theme:
+  # "<name> HiDPI" (pick it in Settings > Window Manager on 2x screens).
   local colors_file="$colors_dir/colors${ELSE_DARK:+-dark}.css"
   python3 "$SRC_DIR/xfwm4/render.py" "$colors_file" "$THEME_DIR/xfwm4" --scale 1
 
-  if [[ -z "$palette" ]]; then
-    # Shopno only: 2x frames in a separate "<name>-xhdpi" theme (pick it in
-    # Window Manager settings on HiDPI screens), and every palette with
+  if [[ -n "$palette" ]]; then
+    local HIDPI_DIR="$dest/$name HiDPI"
+    [[ -d "$HIDPI_DIR" ]] && rm -rf "${HIDPI_DIR:?}"
+    python3 "$SRC_DIR/xfwm4/render.py" "$colors_file" "$HIDPI_DIR/xfwm4" --scale 2
+    cp -r "$REPO_DIR/COPYING" "$HIDPI_DIR"
+  else
+    # Shopno only: 2x frames in "<name>-xhdpi" (the tools look for that
+    # name), and every palette with
     # pre-rendered frames, so tools/shopno-palette can switch without
     # python3-cairo at runtime.
     local XHDPI_DIR="$dest/$name-xhdpi"
@@ -191,7 +198,7 @@ uninstall_theme() {
   name="$(theme_name "$2" "$3")"
   local dir
 
-  for dir in "$1/$name" "$1/$name-xhdpi"; do
+  for dir in "$1/$name" "$1/$name HiDPI" "$1/$name-xhdpi"; do
     if [[ -d "$dir" ]]; then
       echo "Removing '$dir'..."
       rm -rf "${dir:?}"
