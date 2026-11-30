@@ -66,6 +66,29 @@ shopno-accent --stop           # stop the watcher
 `tools/shopno-palette <palette> [light|dark]` switches to a shipped
 wallpaper and variant.
 
+## Shell modes
+
+```sh
+shopno-shell-mode solid                  # default: opaque shell, xfwm4 compositor
+shopno-shell-mode blur                   # glass shell, picom with dual_kawase blur
+shopno-shell-mode blur --accent-taskbar  # taskbar in the palette's taskbar accent
+shopno-shell-mode solid --picom          # solid look, picom instead of xfwm4's compositor
+shopno-shell-mode                        # show the current mode
+```
+
+- Shell surfaces (taskbar, Whisker/Shopno menu, applets, notifications) use
+  four named colors from `gtk-3.0/shell.css`: `shopno_shell`,
+  `shopno_taskbar`, `shopno_on_taskbar`, `shopno_taskbar_indicator`. The mode
+  only rewrites that file; app content never uses them and stays opaque.
+- Blur mode turns the xfwm4 compositor off and runs picom (v12+) with
+  `src/picom/picom-blur.conf`: only the panel, notifications and panel
+  plugin popups (`Wrapper-2.0`) are blurred, with 4px corners on the popups.
+  It adds picom to autostart; solid mode removes it.
+- The panel follows the theme only with Background style "None (use system
+  style)" and Dark mode off; `shopno-shell-mode` says so if not.
+- The Shopno applets (menu, quick settings, calendar) should draw their
+  window background with `@shopno_shell` and use an RGBA visual.
+
 ## Requirements
 
 - GTK `>= 3.24`

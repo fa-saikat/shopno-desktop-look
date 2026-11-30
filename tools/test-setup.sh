@@ -14,7 +14,8 @@ BIN_DIR="$HOME/.local/bin"
 WALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/shopno"
 AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/shopno-accent.desktop"
 ACCENT_STATE="${XDG_CONFIG_HOME:-$HOME/.config}/shopno"
-TOOLS=(shopno-palette shopno-accent shopno-xfwm4-render.py)
+TOOLS=(shopno-palette shopno-accent shopno-shell-mode shopno-xfwm4-render.py)
+PICOM_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/shopno/picom"
 STATE="$THEMES_DIR/.shopno-previous"
 
 if [[ "$UID" -eq 0 ]]; then
@@ -34,6 +35,9 @@ if [[ "${1:-}" == "--revert" ]]; then
     xfconf-query -c xsettings -p /Net/ThemeName -s "$PREV_GTK"
     xfconf-query -c xfwm4 -p /general/theme -s "$PREV_XFWM"
     xfconf-query -c xfwm4 -p /general/button_layout -s "$PREV_BUTTONS"
+    if [[ -n "${PREV_COMPOSITING:-}" ]]; then
+      xfconf-query -c xfwm4 -p /general/use_compositing -s "$PREV_COMPOSITING"
+    fi
     if [[ -f "$STATE.wallpapers" ]]; then
       while IFS='=' read -r prop value; do
         if [[ -n "$prop" ]]; then
@@ -44,8 +48,9 @@ if [[ "${1:-}" == "--revert" ]]; then
     rm -f "$STATE" "$STATE.wallpapers"
   fi
   "$BIN_DIR/shopno-accent" --stop > /dev/null 2>&1 || true
+  "$BIN_DIR/shopno-shell-mode" solid --plain-taskbar > /dev/null 2>&1 || true
   "$BIN_DIR/shopno-accent" --remove-icons > /dev/null 2>&1 || true
-  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$WALL_DIR" "$AUTOSTART" "$ACCENT_STATE"
+  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$WALL_DIR" "$AUTOSTART" "$ACCENT_STATE" "$PICOM_DIR"
   for tool in "${TOOLS[@]}"; do rm -f "$BIN_DIR/$tool"; done
   echo "Reverted."
   exit 0
@@ -58,6 +63,7 @@ if [[ ! -f "$STATE" ]]; then
     echo "PREV_GTK='$(xfconf-query -c xsettings -p /Net/ThemeName)'"
     echo "PREV_XFWM='$(xfconf-query -c xfwm4 -p /general/theme)'"
     echo "PREV_BUTTONS='$(xfconf-query -c xfwm4 -p /general/button_layout)'"
+    echo "PREV_COMPOSITING='$(xfconf-query -c xfwm4 -p /general/use_compositing 2> /dev/null || echo true)'"
   } > "$STATE"
   : > "$STATE.wallpapers"
   for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$' || true); do
@@ -68,6 +74,8 @@ fi
 rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi"
 cp -r "$HERE/themes/"Shopno* "$THEMES_DIR/"
 for tool in "${TOOLS[@]}"; do install -m 755 "$HERE/$tool" "$BIN_DIR/$tool"; done
+mkdir -p "$PICOM_DIR"
+cp -f "$HERE/picom/"*.conf "$PICOM_DIR/"
 mkdir -p "$WALL_DIR"
 cp -f "$HERE/wallpapers/"*.jpg "$WALL_DIR/"
 
@@ -123,6 +131,13 @@ Appearance settings recolors the new one too) (log: $ACCENT_STATE/watch.log).
 Apply by hand / check what it picked:
   shopno-accent -v
   cat $ACCENT_STATE/state.json
+
+Shell mode (taskbar, menu, applets, notifications):
+  shopno-shell-mode blur                  # picom + blur, glass shell
+  shopno-shell-mode solid                 # xfwm4 compositor, opaque shell
+  shopno-shell-mode blur --accent-taskbar # taskbar in the accent (either mode)
+  shopno-shell-mode                       # show the current mode
+  (blur needs picom: sudo apt install picom)
 
 Switch to a shipped wallpaper, light or dark:
   shopno-palette padma light

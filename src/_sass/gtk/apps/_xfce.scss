@@ -12,25 +12,48 @@
 /***************
  * xfce4-panel *
  ***************/
+// The taskbar: radius 0, colors from shell.css (bg-shell, its glass in
+// blur mode, or the accent taskbar). Buttons overlay the taskbar's own
+// text color, so hover reads on a light or a deep accent taskbar alike.
 .xfce4-panel.background {
   border: none; // Sadly the border is hard-coded
-  background-color: $panel;
-  color: on($panel, secondary);
+  border-radius: 0;
+  background-color: $taskbar;
+  color: $on-taskbar;
   font-weight: 500;
 
   button {
-    @extend %titlebar-button;
     min-height: 16px;
     min-width: 16px;
     padding: 0;
-    border-radius: 0;
+    border: none;
+    border-radius: $corner-radius;
+    box-shadow: none;
+    background-color: transparent;
+    background-image: none;
+    color: $on-taskbar;
+    transition: background-color $duration $ease;
+
+    &:hover { background-color: gtkalpha($on-taskbar, 0.08); }
+
+    &:active, &:checked {
+      background-color: gtkalpha($on-taskbar, 0.14);
+      color: $on-taskbar;
+    }
+
+    &:checked:hover { background-color: gtkalpha($on-taskbar, 0.18); }
+
+    &:disabled { color: gtkalpha($on-taskbar, 0.45); }
+
+    label, image { color: inherit; }
   }
 
+  label { color: $on-taskbar; }
+
   .tasklist button {
-    border-radius: 0;
     border-image: image(transparent) 0 0 2 / 0 0 2px;
 
-    &:checked { border-image: image($primary) 0 0 2 / 0 0 2px; }
+    &:checked { border-image: image($taskbar-indicator) 0 0 2 / 0 0 2px; }
 
     image { padding: 4px; }
   }
@@ -38,13 +61,26 @@
   frame > border { border: none; }
 }
 
-// Workspace switcher provided by libwnck
+// Whisker menu (if used instead of the Shopno Menu): a shell surface.
+#whiskermenu-window {
+  background-color: $shell;
+  border: 1px solid $frame;
+  border-radius: $corner-radius;
+
+  .view, scrolledwindow, list, treeview.view:not(:selected) { background-color: transparent; }
+}
+
+// Workspace switcher provided by libwnck (lives in the taskbar): cells
+// drawn from the taskbar's text color, so they read on plain, glass and
+// accent taskbars alike.
 wnck-pager {
-  &:hover { background-color: $overlay-hover; }
+  background-color: gtkalpha($on-taskbar, 0.06);
 
-  &:active { background-color: $overlay-active; }
+  &:hover { background-color: gtkalpha($on-taskbar, 0.10); }
 
-  &:selected { background-color: $selected-bg; }
+  &:active { background-color: gtkalpha($on-taskbar, 0.14); }
+
+  &:selected { background-color: gtkalpha($on-taskbar, 0.22); }
 }
 
 XfdesktopIconView.view {
@@ -70,10 +106,13 @@ XfdesktopIconView.view {
   }
 }
 
+// Notifications: a shell surface at elevation 3 (glass in blur mode).
 #XfceNotifyWindow {
-  box-shadow: none;
-  border: none;
-  border-radius: $window-radius;
+  background-color: $shell;
+  color: $text;
+  box-shadow: inset 0 1px c(line_highlight);
+  border: 1px solid $frame;
+  border-radius: $corner-radius;
 
   buttonbox { padding: 0; }
 
@@ -204,6 +243,6 @@ window.background.csd.thunar {
 
 //change these colors according to your color palette
 #docklike-plugin button { min-width: $medium-size; min-height: $medium-size + $space-size; }
-#docklike-plugin button.hover_group { background-color: on($panel, divider); }
-#docklike-plugin button.active_group { background-color: on($panel, track); }
-#docklike-plugin button.active_group.hover_group { background-color: gtkalpha($primary, 0.12); }
+#docklike-plugin button.hover_group { background-color: gtkalpha($on-taskbar, 0.08); }
+#docklike-plugin button.active_group { background-color: gtkalpha($on-taskbar, 0.14); }
+#docklike-plugin button.active_group.hover_group { background-color: gtkalpha($on-taskbar, 0.18); }

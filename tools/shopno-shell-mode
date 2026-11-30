@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""shopno-shell-mode: solid or blur shell, plain or accent taskbar.
+
+    shopno-shell-mode                    show the current mode
+    shopno-shell-mode solid              xfwm4 compositor, opaque shell (default)
+    shopno-shell-mode blur               picom with dual_kawase blur, glass shell
+    shopno-shell-mode MODE --accent-taskbar | --plain-taskbar
+    shopno-shell-mode solid --picom      solid look, picom instead of xfwm4's compositor
+
+Shopno Design System, shell modes:
+- solid: shell surfaces (taskbar, menu, applets, notifications) are
+  bg-shell; the xfwm4 compositor draws the shadows; nothing is blurred.
+- blur: the xfwm4 compositor is off and picom runs with
+  ~/.config/shopno/picom.conf, which blurs only shell windows; shell
+  surfaces are bg-shell-glass. App content is always opaque.
+- accent taskbar (either mode): the taskbar is the palette's
+  accent-taskbar color with on-accent-taskbar text.
+
+It writes shell.css (four named colors the shell surfaces use) into the
+Shopno themes, switches compositors, keeps picom in autostart for blur
+mode, restarts the panel when the compositor changes, and reloads GTK.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+
+
+def load_accent():
+    for p in (os.path.join(HERE, 'shopno-accent'), shutil.which('shopno-accent') or ''):
+        if p and os.path.isfile(p):
+            loader = importlib.machinery.SourceFileLoader('shopno_accent', p)
+            spec = importlib.util.spec_from_loader('shopno_accent', loader)
+            mod = importlib.util.module_from_spec(spec)
+            loader.exec_module(mod)
+            return mod
+    sys.exit('shopno-shell-mode: shopno-accent not found next to this script or in PATH')
+
+
+acc = load_accent()
+STATE_DIR = acc.STATE_DIR
+STATE = os.path.join(STATE_DIR, 'shell.json')
+PICOM_CONF = os.path.join(STATE_DIR, 'picom.conf')
+PICOM_LOG = os.path.join(STATE_DIR, 'picom.log')
+AUTOSTART = os.path.join(acc.CONFIG_HOME, 'autostart', 'shopno-picom.desktop')
+GLASS_TASKBAR_ALPHA = 0.78
+
+
+def shell_css(mode, accent_taskbar):
+    blur = mode == 'blur'
+    shell = '@shopno_bg_shell_glass' if blur else '@shopno_bg_shell'
+    if accent_taskbar:
+        taskbar = ('alpha(@shopno_accent_taskbar, %.2f)' % GLASS_TASKBAR_ALPHA
+                   if blur else '@shopno_accent_taskbar')
+        on_taskbar = '@shopno_on_accent_taskbar'
+        indicator = '@shopno_on_accent_taskbar'
+    else:
+        taskbar, on_taskbar, indicator = shell, '@shopno_ink', '@shopno_accent'
+    return ('/* Shopno shell mode: %s, %s taskbar. Written by shopno-shell-mode. */\n'
+            '@define-color shopno_shell %s;\n'
+            '@define-color shopno_taskbar %s;\n'
+            '@define-color shopno_on_taskbar %s;\n'
+            '@define-color shopno_taskbar_indicator %s;\n'
+            % (mode, 'accent' if accent_taskbar else 'plain',
+               shell, taskbar, on_taskbar, indicator))
+
+
+def read_state():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {'mode': 'solid', 'accent_taskbar': False, 'picom': False}
+
+
+def find_picom_conf(mode):
+    name = 'picom-%s.conf' % ('blur' if mode == 'blur' else 'solid')
+    for d in (HERE, os.path.join(HERE, '..', 'src', 'picom'),
+              os.path.join(acc.DATA_HOME, 'shopno', 'picom'), '/usr/share/shopno/picom'):
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    sys.exit('shopno-shell-mode: %s not found' % name)
+
+
+def same_display(pid):
+    """True if the process runs on our X display (not another session's)."""
+    want = os.environ.get('DISPLAY', '')
+    try:
+        with open('/proc/%s/environ' % pid, 'rb') as f:
+            env = dict(e.split(b'=', 1) for e in f.read().split(b'\0') if b'=' in e)
+    except OSError:
+        return False             # another user's process: not ours to judge
+    return env.get(b'DISPLAY', b'').decode(errors='replace') == want
+
+
+def our_picoms():
+    """(pid, uses our config) for picom processes on this display."""
+    pids = []
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit():
+            continue
+        try:
+            with open('/proc/%s/cmdline' % pid, 'rb') as f:
+                cmd = [c.decode(errors='replace') for c in f.read().split(b'\0') if c]
+        except OSError:
+            continue
+        if cmd and os.path.basename(cmd[0]) == 'picom' and same_display(pid):
+            pids.append((int(pid), PICOM_CONF in cmd))
+    return pids
+
+
+def stop_picom():
+    stopped = False
+    for pid, ours in our_picoms():
+        if ours:
+            os.kill(pid, signal.SIGTERM)
+            stopped = True
+    if stopped:
+        for _ in range(20):
+            if not any(ours for _, ours in our_picoms()):
+                break
+            time.sleep(0.1)
+    others = [pid for pid, ours in our_picoms() if not ours]
+    return others
+
+
+def start_picom():
+    """Start picom; retry while the X server still holds the previous
+    compositor's selection (it lingers a moment after that process exits)."""
+    os.makedirs(STATE_DIR, exist_ok=True)
+    for _ in range(6):
+        with open(PICOM_LOG, 'w') as log:
+            subprocess.Popen(['picom', '--config', PICOM_CONF], stdout=log, stderr=log,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+        time.sleep(1.0)
+        if any(ours for _, ours in our_picoms()):
+            return
+        with open(PICOM_LOG) as f:
+            text = f.read()
+        if 'Another composite manager is already running' not in text:
+            break
+        time.sleep(0.5)
+    tail = text.strip().splitlines()[-5:]
+    sys.exit('shopno-shell-mode: picom failed to start:\n  ' + '\n  '.join(tail))
+
+
+def set_autostart(on):
+    if on:
+        os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
+        with open(AUTOSTART, 'w') as f:
+            f.write('[Desktop Entry]\nType=Application\nName=Shopno compositor (picom)\n'
+                    'Comment=Blur behind the Shopno shell\n'
+                    'Exec=picom --config %s\nOnlyShowIn=XFCE;\n'
+                    'X-GNOME-Autostart-enabled=true\n' % PICOM_CONF)
+    elif os.path.isfile(AUTOSTART):
+        os.remove(AUTOSTART)
+
+
+def xfwm_compositing(on):
+    v = 'true' if on else 'false'
+    if acc.xfconf('-c', 'xfwm4', '-p', '/general/use_compositing', '-s', v) is None:
+        acc.xfconf('-c', 'xfwm4', '-p', '/general/use_compositing', '-n', '-t', 'bool', '-s', v)
+
+
+def panel_warnings():
+    """Panel settings that keep the taskbar from following the theme."""
+    props = (acc.xfconf('-c', 'xfce4-panel', '-l') or '').split()
+    notes = []
+    own_bg = [p.split('/')[2] for p in props if p.endswith('/background-style')
+              and acc.xfconf('-c', 'xfce4-panel', '-p', p) not in (None, '0')]
+    if own_bg:
+        notes.append('%s use their own background (Panel preferences > Appearance); '
+                     'set Background style to "None (use system style)" to follow the theme.'
+                     % ', '.join(own_bg))
+    if '/panels/dark-mode' in props and acc.xfconf('-c', 'xfce4-panel', '-p', '/panels/dark-mode') == 'true':
+        notes.append('the panel has "Dark mode" on (Panel preferences > Display), so it '
+                     'always uses the dark colors; turn it off to follow light/dark.')
+    return notes
+
+
+def apply(mode, accent_taskbar, use_picom):
+    if acc.xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') is None:
+        sys.exit('shopno-shell-mode: no Xfce session found')
+    prev = read_state()
+    want_picom = mode == 'blur' or use_picom
+    if want_picom and not shutil.which('picom'):
+        sys.exit('shopno-shell-mode: picom is not installed (sudo apt install picom)')
+
+    # 1. shell.css: state copy (for overlays built later) + every theme
+    css = shell_css(mode, accent_taskbar)
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(os.path.join(STATE_DIR, 'shell.css'), 'w') as f:
+        f.write(css)
+    themes = acc.sync_shell(css)
+    if not themes:
+        sys.exit('shopno-shell-mode: no Shopno theme installed')
+
+    # 2. compositor
+    running = [pid for pid, ours in our_picoms() if ours]
+    was_picom = bool(running)
+    if want_picom:
+        others = [pid for pid, ours in our_picoms() if not ours]
+        if others:
+            sys.exit('shopno-shell-mode: another picom is running (pid %s); stop it first'
+                     % ', '.join(map(str, others)))
+        src = find_picom_conf(mode)
+        with open(src) as f:
+            new_conf = f.read()
+        old_conf = None
+        if os.path.isfile(PICOM_CONF):
+            with open(PICOM_CONF) as f:
+                old_conf = f.read()
+        with open(PICOM_CONF, 'w') as f:
+            f.write(new_conf)
+        if running:
+            # already ours: only the config may change; picom reloads it
+            if new_conf != old_conf:
+                for pid in running:
+                    os.kill(pid, signal.SIGUSR1)
+        else:
+            xfwm_compositing(False)
+            time.sleep(0.8)        # let xfwm4 release the compositor selection
+            start_picom()
+        set_autostart(True)
+    else:
+        others = stop_picom()
+        set_autostart(False)
+        if others:
+            print('shopno-shell-mode: warning: another picom is running (pid %s); '
+                  'it will fight the xfwm4 compositor' % ', '.join(map(str, others)),
+                  file=sys.stderr)
+        time.sleep(0.3)
+        xfwm_compositing(True)
+
+    # Notifications: translucency comes from the CSS (glass only in blur
+    # mode), never from notifyd's whole-window opacity.
+    if acc.xfconf('-c', 'xfce4-notifyd', '-p', '/initial-opacity', '-s', '1.0') is None:
+        acc.xfconf('-c', 'xfce4-notifyd', '-p', '/initial-opacity', '-n', '-t', 'double', '-s', '1.0')
+
+    # 3. reload the GTK theme (the panel follows the compositor change by
+    #    itself; `xfce4-panel -r` would rely on the session manager).
+    if want_picom != was_picom:
+        time.sleep(0.5)
+    acc.reload_desktop()
+
+    state = {'mode': mode, 'accent_taskbar': accent_taskbar, 'picom': want_picom}
+    with open(STATE, 'w') as f:
+        json.dump(state, f, indent=2)
+    print('Shell mode: %s, %s taskbar (%s).' % (
+        mode, 'accent' if accent_taskbar else 'plain',
+        'picom' if want_picom else 'xfwm4 compositor'))
+    for note in panel_warnings():
+        print('Note: ' + note)
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Switch the Shopno shell between solid and blur.')
+    ap.add_argument('mode', nargs='?', choices=('solid', 'blur'))
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--accent-taskbar', action='store_true', help='taskbar in the accent color')
+    g.add_argument('--plain-taskbar', action='store_true', help='taskbar in bg-shell (default)')
+    ap.add_argument('--picom', action='store_true',
+                    help='solid mode with picom (shadows only) instead of the xfwm4 compositor')
+    a = ap.parse_args()
+
+    state = read_state()
+    if a.mode is None and not (a.accent_taskbar or a.plain_taskbar):
+        running = any(ours for _, ours in our_picoms())
+        print('Shell mode: %s, %s taskbar, compositor: %s' % (
+            state['mode'], 'accent' if state.get('accent_taskbar') else 'plain',
+            'picom' if running else 'xfwm4'))
+        return
+    mode = a.mode or state['mode']
+    accent_taskbar = (True if a.accent_taskbar else False if a.plain_taskbar
+                      else state.get('accent_taskbar', False))
+    use_picom = a.picom or (a.mode is None and state.get('picom', False) and mode == 'solid')
+    apply(mode, accent_taskbar, use_picom)
+
+
+if __name__ == '__main__':
+    main()

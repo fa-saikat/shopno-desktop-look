@@ -7,6 +7,10 @@
 @define-color shopno_on_accent #120f0b;
 @define-color shopno_accent_soft #43231a;
 
+/* Accent taskbar (optional shell mode) */
+@define-color shopno_accent_taskbar #7a2a10;
+@define-color shopno_on_accent_taskbar #ffffff;
+
 /* Surfaces (tinted toward the wallpaper hue) */
 @define-color shopno_bg_shell #2b1b17;
 @define-color shopno_bg_shell_glass rgba(30, 24, 18, 0.66);

@@ -123,6 +123,9 @@ EOF
     mkdir -p "$THEME_DIR/$gtk/assets"
     cp -r "$SRC_DIR/gtk/scalable" "$THEME_DIR/$gtk/assets"
   done
+  # Shell mode (solid by default; tools/shopno-shell-mode rewrites it)
+  cp -r "$SRC_DIR/colors/shell.css" "$THEME_DIR/gtk-3.0"
+
   # Fixed palettes for the shipped wallpapers (switch with tools/shopno-palette)
   cp -r "$SRC_DIR/colors/palettes" "$THEME_DIR/palettes"
   echo padma > "$THEME_DIR/palettes/current"

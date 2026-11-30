@@ -289,6 +289,10 @@ def build_tokens(hue, chroma):
             t['accent'] = acc
             t['accent_hover'] = oklch_to_rgb(min(0.96, L + 0.06), ca * 0.75, hue)
             t['accent_soft'] = oklch_to_rgb(0.33, min(0.05, ca * 0.4), hue)
+        # Accent taskbar: a deep tone of the accent hue, the same in both
+        # variants, with white text (Padma's #0b4a45 sits at ~0.38).
+        t['accent_taskbar'] = oklch_to_rgb(0.38, max(0.07, min(0.14, chroma * 1.2)), hue)
+        t['on_accent_taskbar'] = (1.0, 1.0, 1.0)
         t.update({k: v for k, v in f.items() if k != 'glass_alpha'})
         t['glass_alpha'] = f['glass_alpha']
         out[mode] = t
@@ -301,7 +305,8 @@ def check(tokens):
     for mode, t in tokens.items():
         pairs = [('accent', 'bg_window', 4.5), ('on_accent', 'accent', 4.5),
                  ('ink', 'bg_window', 4.5), ('ink_muted', 'bg_window', 4.5),
-                 ('ink', 'accent_soft', 4.5), ('line_strong', 'bg_window', 3.0)]
+                 ('ink', 'accent_soft', 4.5), ('line_strong', 'bg_window', 3.0),
+                 ('on_accent_taskbar', 'accent_taskbar', 4.5)]
         for a, b, need in pairs:
             r = contrast(t[a], t[b])
             if r < need:
@@ -319,6 +324,7 @@ def tokens_css(t, mode, source):
     shadow = 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in s)
     rows = [
         ('Live tokens', ['accent', 'accent_hover', 'on_accent', 'accent_soft']),
+        ('Accent taskbar (optional shell mode)', ['accent_taskbar', 'on_accent_taskbar']),
         ('Surfaces (tinted toward the wallpaper hue)',
          ['bg_shell', 'bg_shell_glass', 'bg_sidebar', 'bg_window', 'bg_field',
           'bg_hover', 'bg_pressed']),
@@ -370,14 +376,48 @@ def build_overlay(user, system):
         if entry in ('gtk-3.0', 'gtk-4.0') and os.path.isdir(src):
             os.makedirs(dst)
             for f in os.listdir(src):
-                if f not in ('colors.css', 'colors-dark.css'):
+                if f not in ('colors.css', 'colors-dark.css', 'shell.css'):
                     os.symlink(os.path.join(src, f), os.path.join(dst, f))
+            # per-user shell mode (shopno-shell-mode); default: the theme's
+            shell = os.path.join(STATE_DIR, 'shell.css')
+            if not os.path.isfile(shell):
+                shell = os.path.join(src, 'shell.css')
+            if os.path.isfile(shell):
+                shutil.copyfile(shell, os.path.join(dst, 'shell.css'))
         elif entry == 'xfwm4':
             os.makedirs(dst)          # filled by the renderer
         else:
             os.symlink(src, dst)
     with open(os.path.join(user, OVERLAY_MARK), 'w') as f:
         f.write(system + '\n')
+
+
+def sync_shell(css_text):
+    """Write shell.css into every Shopno theme we may write to. Themes
+    installed system-wide get an overlay first (with their default colors
+    if shopno-accent never ran). Returns the theme dirs written."""
+    written = []
+    for name in THEMES:
+        user, system = target_dir(name)
+        if user is None:
+            continue
+        if system and not os.path.exists(os.path.join(user, OVERLAY_MARK)):
+            build_overlay(user, system)
+            for gtk in ('gtk-3.0', 'gtk-4.0'):
+                for f in ('colors.css', 'colors-dark.css'):
+                    src = os.path.join(system, gtk, f)
+                    if os.path.isfile(src):
+                        shutil.copyfile(src, os.path.join(user, gtk, f))
+            xfwm = os.path.join(system, 'xfwm4')
+            if os.path.isdir(xfwm):
+                for f in os.listdir(xfwm):
+                    shutil.copyfile(os.path.join(xfwm, f), os.path.join(user, 'xfwm4', f))
+        d = os.path.join(user, 'gtk-3.0')
+        if os.path.isdir(d):
+            with open(os.path.join(d, 'shell.css'), 'w') as f:
+                f.write(css_text)
+            written.append(user)
+    return written
 
 
 def find_renderer():

@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PADMA = {
     'light': {
         'accent': '#0f766e', 'accent_hover': '#0b5f59', 'on_accent': '#ffffff',
-        'accent_soft': '#d3e8e2',
+        'accent_soft': '#d3e8e2', 'accent_taskbar': '#0b4a45', 'on_accent_taskbar': '#ffffff',
         'bg_shell': '#e9f1ee', 'bg_shell_glass': (237, 246, 243, 0.70),
         'bg_sidebar': '#e6efec', 'bg_window': '#f4f8f7', 'bg_field': '#ffffff',
         'bg_hover': 'rgba(0, 0, 0, 0.05)', 'bg_pressed': 'rgba(0, 0, 0, 0.09)',
@@ -34,7 +34,7 @@ PADMA = {
     },
     'dark': {
         'accent': '#5eead4', 'accent_hover': '#99f6e4', 'on_accent': '#0b1211',
-        'accent_soft': '#1e3b37',
+        'accent_soft': '#1e3b37', 'accent_taskbar': '#0b4a45', 'on_accent_taskbar': '#ffffff',
         'bg_shell': '#1b2928', 'bg_shell_glass': (18, 30, 28, 0.66),
         'bg_sidebar': '#101918', 'bg_window': '#152120', 'bg_field': '#1e2b2a',
         'bg_hover': 'rgba(255, 255, 255, 0.06)', 'bg_pressed': 'rgba(255, 255, 255, 0.10)',
@@ -50,17 +50,17 @@ PADMA = {
 # base (bg-window), side (bg-sidebar), soft (accent-soft), shell (bg-shell).
 PALETTES = {
     'padma': {
-        'accent': ('#0f766e', '#5eead4'),
+        'accent': ('#0f766e', '#5eead4'), 'accent_taskbar': ('#0b4a45', '#0b4a45'),
         'bg_window': ('#f4f8f7', '#152120'), 'bg_sidebar': ('#e6efec', '#101918'),
         'accent_soft': ('#d3e8e2', '#1e3b37'), 'bg_shell': ('#e9f1ee', '#1b2928'),
     },
     'krishnachura': {
-        'accent': ('#c2410c', '#fdba74'),
+        'accent': ('#c2410c', '#fdba74'), 'accent_taskbar': ('#7a2a10', '#7a2a10'),
         'bg_window': ('#fbf6f3', '#221614'), 'bg_sidebar': ('#f4e8e1', '#1a100e'),
         'accent_soft': ('#f6d8c7', '#43231a'), 'bg_shell': ('#f6ebe4', '#2b1b17'),
     },
     'borsha': {
-        'accent': ('#3b5bdb', '#a5b4fc'),
+        'accent': ('#3b5bdb', '#a5b4fc'), 'accent_taskbar': ('#26398f', '#26398f'),
         'bg_window': ('#f4f5fb', '#151826'), 'bg_sidebar': ('#e7eaf7', '#10131f'),
         'accent_soft': ('#d9dff7', '#252c4d'), 'bg_shell': ('#e9ecf8', '#1c2033'),
     },
@@ -142,6 +142,7 @@ def fmt(v):
 
 ORDER = [
     ('Live tokens', ['accent', 'accent_hover', 'on_accent', 'accent_soft']),
+    ('Accent taskbar (optional shell mode)', ['accent_taskbar', 'on_accent_taskbar']),
     ('Surfaces (tinted toward the wallpaper hue)',
      ['bg_shell', 'bg_shell_glass', 'bg_sidebar', 'bg_window', 'bg_field',
       'bg_hover', 'bg_pressed']),
@@ -175,11 +176,13 @@ def main():
             a_bg = contrast(t['accent'], t['bg_window'])
             on_a = contrast(t['on_accent'], t['accent'])
             ink = contrast(t['ink'], t['bg_window'])
+            tb = contrast(t['on_accent_taskbar'], t['accent_taskbar'])
             muted = contrast(t['ink_muted'], t['bg_window'])
-            flag = '' if min(a_bg, on_a, ink, muted) >= 4.5 else '  << below 4.5:1'
+            flag = '' if min(a_bg, on_a, ink, muted, tb) >= 4.5 else '  << below 4.5:1'
             ok &= not flag
             print('%-13s %-5s accent/window %.2f  on-accent/accent %.2f  '
-                  'ink %.2f  ink-muted %.2f%s' % (name, mode, a_bg, on_a, ink, muted, flag))
+                  'ink %.2f  ink-muted %.2f  taskbar %.2f%s'
+                  % (name, mode, a_bg, on_a, ink, muted, tb, flag))
     return 0 if ok else 1
 
 

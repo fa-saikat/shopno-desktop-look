@@ -1,0 +1,11 @@
+/* Shopno shell mode: solid, plain taskbar (default).
+ *
+ * Shell surfaces (taskbar, menu, applets, notifications) use these four
+ * names instead of the tokens directly. shopno-shell-mode rewrites this
+ * file: blur mode points them at shopno_bg_shell_glass, the accent taskbar
+ * at shopno_accent_taskbar. App content never uses them, so it stays opaque.
+ */
+@define-color shopno_shell @shopno_bg_shell;
+@define-color shopno_taskbar @shopno_bg_shell;
+@define-color shopno_on_taskbar @shopno_ink;
+@define-color shopno_taskbar_indicator @shopno_accent;

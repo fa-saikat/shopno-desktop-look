@@ -74,8 +74,13 @@ $menu:                                  $surface;
 $tooltip:                               $surface;
 $titlebar:                              $sidebar;
 $titlebar-backdrop:                     $sidebar;
-$panel:                                 c(bg_shell);
-$panel-solid:                           c(bg_shell);
+// Shell surfaces go through shell.css (solid / blur / accent taskbar).
+$shell:                                 c(shell);
+$taskbar:                               c(taskbar);
+$on-taskbar:                            c(on_taskbar);
+$taskbar-indicator:                     c(taskbar_indicator);
+$panel:                                 $taskbar;
+$panel-solid:                           $taskbar;
 
 //
 // Misc colors
