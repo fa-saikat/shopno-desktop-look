@@ -31,6 +31,18 @@ On 2x screens, pick the matching `HiDPI` theme in Settings › Window Manager
 the size. An xfwm4 theme holds only one size, so these are window-manager
 themes only and don't appear in Appearance.
 
+GTK 4 apps follow the theme. libadwaita apps (most GNOME apps) ignore
+GTK themes; each theme ships `gtk-4.0/libadwaita.css`, which sets
+libadwaita's colors from the palette. It's opt-in per user:
+
+```sh
+mkdir -p ~/.config/gtk-4.0
+ln -sf "/usr/share/themes/Padma/gtk-4.0/libadwaita.css" ~/.config/gtk-4.0/gtk.css
+```
+
+With GTK 4.18 (Debian 13, Ubuntu 24.04) it changes the accent, in light and
+dark mode; GTK 4.20 and later also tint libadwaita's surfaces to match.
+
 The Xfce panel follows the theme only with two of its own settings
 (Panel preferences):
 
@@ -218,15 +230,16 @@ SASS builds.
   colors file (GTK 2 can't read named colors): the `gtkrc` color scheme, and
   Fluent's images recolored by splitting each pixel into an accent part and
   a grey part and rebuilding both from the palette.
+- `src/gtk/libadwaita.py` writes each theme's `gtk-4.0/libadwaita.css`
+  (libadwaita's CSS variables from the palette).
 - `src/xfwm4/render.py` draws the xfwm4 window frame from a colors file
   (xfwm4 can't read GTK named colors), at 1x or 2x:
   `python3 src/xfwm4/render.py src/colors/colors.css /tmp/xfwm4 --scale 2`
 
 ## Known limits
 
-- GTK 4: the CSS is built from the same tokens, but some widgets are still
-  drawn from Fluent's PNG assets, and libadwaita apps use their own fixed
-  accent colors.
+- libadwaita apps take the palette only through the opt-in
+  `libadwaita.css` (see Themes), and only the accent with GTK 4.18.
 - labwc (Wayland) decorations and the thumbnails still use Fluent's colors.
 - xfwm4 draws one compositor shadow, so windows get an approximation of
   elevation 2.
