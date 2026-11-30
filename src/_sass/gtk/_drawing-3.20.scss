@@ -27,68 +27,40 @@
 // entry
 //
 // $t: entry type
-// $fc: focus color
+// $fc: focus color (accent, or danger/warning for error/warning entries)
+//
+// Fields are bg-field with a `line` hairline and a `line-strong` bottom
+// edge (3:1); focus turns the bottom edge into a 2px accent bar.
 //
 
   @if $t == normal {
     transition: $transition,
-                border $ripple-fade-out-duration $ease-out,
-                box-shadow $ripple-fade-out-duration $ease-out;
-    box-shadow: inset 0 0 0 1px transparent;
+                border $duration $ease-out,
+                box-shadow $duration $ease-out;
+    box-shadow: inset 0 -1px transparent;
     background-color: $base;
     color: $text;
-
-    @if $variant == "light" {
-      border-color: $border;
-      border-bottom-color: $border-bottom;
-    } @else {
-      border-color: $border-bottom;
-      border-top-color: $border;
-    }
+    border-color: if($fc == $primary, $border, $fc);
+    border-bottom-color: if($fc == $primary, $border-bottom, $fc);
   }
 
   @if $t == hover {
     background-color: $base;
-    box-shadow: inset 0 0 0 1px transparent;
-    border-color: $text-disabled;
+    border-bottom-color: if($fc == $primary, $text-secondary, $fc);
   }
 
   @if $t == focus {
     background-color: $base;
-    box-shadow: inset 0 0 0 1px if($fc == $primary, $text-disabled, $fc);
-    border-color: if($fc == $primary, $text-disabled, $fc);
+    border-color: if($fc == $primary, $border, $fc);
+    border-bottom-color: $fc;
+    box-shadow: inset 0 -1px $fc;
   }
 
   @if $t == disabled {
-    box-shadow: inset 0 0 0 1px transparent;
+    box-shadow: none;
     background-color: $base-alt;
     color: $text-disabled;
-    border-color: $fill;
-  }
-
-  @if $t == round-normal {
-    transition: $transition,
-                border-image $ripple-fade-out-duration $ease-out;
-    background-color: if($fc == $primary, $base, $fc);
-    color: if($fc == $primary, $text, on($fc));
-    border-image-width: 4px 4px 4px 4px;
-    border-image-slice: 4 4 4 4;
-    border-image-repeat: stretch;
-    border-image-source: -gtk-scaled(url("assets/entry-normal#{$asset-suffix}.png"),url("assets/entry-normal#{$asset-suffix}@2.png"));
-  }
-
-  @if $t == round-hover {
-    border-image-source: -gtk-scaled(url("assets/entry-normal#{$asset-suffix}.png"),url("assets/entry-normal#{$asset-suffix}@2.png"));
-  }
-
-  @if $t == round-focus {
-    border-image-source: -gtk-scaled(url("assets/entry-focus#{$asset-suffix}.png"),url("assets/entry-focus#{$asset-suffix}@2.png"));
-  }
-
-  @if $t == round-disabled {
-    border-image-source: -gtk-scaled(url("assets/entry-disabled#{$asset-suffix}.png"),url("assets/entry-disabled#{$asset-suffix}@2.png"));
-    background-color: $base-alt;
-    color: $text-disabled;
+    border-color: $border;
   }
 }
 
@@ -150,8 +122,8 @@
     background-clip: border-box;
     background-color: $primary;
     color: on($primary);
-    border-color: lighten($primary, 5%);
-    border-bottom-color: darken($primary, 5%);
+    border-color: $primary-hover;
+    border-bottom-color: $primary-hover;
     transition: $transition, background-color $ripple-fade-out-duration $ease-out;
   }
 
@@ -161,10 +133,10 @@
 
   @if $t == checked-disabled {
     box-shadow: none;
-    background-color: rgba($primary, 0.35);
-    border-color: rgba($primary, 0.35);
+    background-color: gtkalpha($primary, 0.35);
+    border-color: gtkalpha($primary, 0.35);
     background-clip: padding-box;
-    color: rgba(on($primary), 0.5);
+    color: gtkalpha(on($primary), 0.5);
   }
 
   @if $t == flat-normal {
@@ -269,13 +241,13 @@
                                   $_position, 0,
                                   $_position, 0.5,
                                   to($_small_gradient_color),
-                                  to(rgba($_small_gradient_color, 0)));
+                                  to(gtkalpha($_small_gradient_color, 0)));
 
   $_big_gradient: -gtk-gradient(radial,
                                 $_position, 0,
                                 $_position, 0.6,
-                                from(rgba($_big_gradient_color, 0.07)),
-                                to(rgba($_big_gradient_color, 0)));
+                                from(gtkalpha($_big_gradient_color, 0.07)),
+                                to(gtkalpha($_big_gradient_color, 0)));
 
   @if $t==normal {
     background-image: $_small_gradient, $_big_gradient;

@@ -1,0 +1,143 @@
+#!/bin/bash
+#
+# Switch the Shopno look to one of the fixed wallpaper palettes: copies the
+# palette's colors into both themes, optionally switches light/dark, sets the
+# matching wallpaper and reloads GTK. Stand-in until shopno-accent
+# (wallpaper extraction) exists.
+#
+#   shopno-palette padma|krishnachura|borsha [light|dark]
+#   shopno-palette --list
+#   shopno-palette --current
+
+set -euo pipefail
+
+THEME_NAMES=(Shopno Shopno-Dark)
+SEARCH_DIRS=("${XDG_DATA_HOME:-$HOME/.local/share}/themes" "$HOME/.themes" /usr/share/themes)
+WALLPAPER_DIRS=("${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/shopno" /usr/share/backgrounds/shopno)
+
+theme_dirs=()
+for name in "${THEME_NAMES[@]}"; do
+  for base in "${SEARCH_DIRS[@]}"; do
+    if [[ -d "$base/$name/palettes" ]]; then
+      theme_dirs+=("$base/$name")
+      break
+    fi
+  done
+done
+
+if [[ "${#theme_dirs[@]}" -eq 0 ]]; then
+  echo "No Shopno theme with palettes found in: ${SEARCH_DIRS[*]}" >&2
+  exit 1
+fi
+
+first="${theme_dirs[0]}"
+
+usage() {
+  echo "Usage: $(basename "$0") <palette> [light|dark] | --list | --current"
+  echo "Palettes: $(ls "$first/palettes" | grep -v '^current$' | tr '\n' ' ')"
+}
+
+case "${1:-}" in
+  --list|-l)
+    ls "$first/palettes" | grep -v '^current$'
+    exit 0
+    ;;
+  --current|-c)
+    cat "$first/palettes/current" 2>/dev/null || echo padma
+    exit 0
+    ;;
+  ''|-h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+palette="$1"
+variant="${2:-}"
+
+if [[ -n "$variant" && "$variant" != light && "$variant" != dark ]]; then
+  usage >&2
+  exit 1
+fi
+
+have_xfconf='false'
+if command -v xfconf-query > /dev/null && xfconf-query -c xsettings -p /Net/ThemeName > /dev/null 2>&1; then
+  have_xfconf='true'
+fi
+
+for dir in "${theme_dirs[@]}"; do
+  src="$dir/palettes/$palette"
+  if [[ ! -f "$src/colors.css" ]]; then
+    echo "Unknown palette '$palette'. Try --list." >&2
+    exit 1
+  fi
+  if [[ ! -w "$dir" ]]; then
+    echo "Can't write to $dir (system-wide install?). Install to ~/.local/share/themes instead." >&2
+    exit 1
+  fi
+done
+
+for dir in "${theme_dirs[@]}"; do
+  src="$dir/palettes/$palette"
+  for gtk in gtk-3.0 gtk-4.0; do
+    cp -f "$src/colors.css" "$src/colors-dark.css" "$dir/$gtk/"
+  done
+  echo "$palette" > "$dir/palettes/current"
+done
+
+if [[ "$have_xfconf" != 'true' ]]; then
+  echo "Palette '$palette' applied. No Xfce session found: restart apps to see it."
+  exit 0
+fi
+
+current_theme="$(xfconf-query -c xsettings -p /Net/ThemeName)"
+
+if [[ -z "$variant" ]]; then
+  [[ "$current_theme" == *-Dark ]] && variant=dark || variant=light
+fi
+
+if [[ "$variant" == dark ]]; then
+  target_theme=Shopno-Dark
+else
+  target_theme=Shopno
+fi
+
+# Wallpaper: set every monitor/workspace backdrop xfdesktop knows about.
+wallpaper=''
+for wdir in "${WALLPAPER_DIRS[@]}"; do
+  if [[ -f "$wdir/shopno-$palette-$variant.jpg" ]]; then
+    wallpaper="$wdir/shopno-$palette-$variant.jpg"
+    break
+  fi
+done
+
+if [[ -n "$wallpaper" ]]; then
+  props="$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$' || true)"
+  if [[ -z "$props" ]]; then
+    echo "No xfdesktop backdrop found; set the wallpaper to $wallpaper by hand."
+  else
+    while read -r prop; do
+      xfconf-query -c xfce4-desktop -p "$prop" -s "$wallpaper"
+      style_prop="${prop%/last-image}/image-style"
+      # 5 = zoomed (fill the screen, crop the edges)
+      xfconf-query -c xfce4-desktop -p "$style_prop" -n -t int -s 5 2>/dev/null \
+        || xfconf-query -c xfce4-desktop -p "$style_prop" -s 5
+    done <<< "$props"
+  fi
+else
+  echo "Wallpaper shopno-$palette-$variant.jpg not found in: ${WALLPAPER_DIRS[*]}"
+fi
+
+# GTK only re-reads the theme CSS when the theme name changes, so toggle it
+# (or switch straight to the requested variant).
+if [[ "$current_theme" == "$target_theme" ]]; then
+  xfconf-query -c xsettings -p /Net/ThemeName -s Adwaita
+  sleep 0.5
+fi
+xfconf-query -c xsettings -p /Net/ThemeName -s "$target_theme"
+
+if xfconf-query -c xfwm4 -p /general/theme > /dev/null 2>&1; then
+  xfconf-query -c xfwm4 -p /general/theme -s "$target_theme"
+fi
+
+echo "Applied: $palette palette, $target_theme${wallpaper:+, wallpaper $(basename "$wallpaper")}."

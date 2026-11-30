@@ -17,32 +17,34 @@ $bar-size: if($window == 'round', 6px, 3px);
 $menuitem-size: 28px;
 
 //
-// Radius
+// Radius (4px everywhere; full round only for switches, slider thumbs,
+// badges, avatars, dots)
 //
 
-$window-radius: if($window == 'round', 8px, 3px);
-$corner-radius: if($window == 'round', 4px, 2px);
-$menu-radius: $corner-radius + 3px;
-$popover-radius: if($window == 'round', $corner-radius + $space-size, 6px);
+$window-radius: 4px;
+$corner-radius: 4px;
+$menu-radius: 4px;
+$popover-radius: 4px;
 $circular-radius: 9999px;
 
 //
-// Durations
+// Durations: 120ms hover/press, 200ms popovers
 //
 
-$duration: 75ms;
-$ripple-fade-in-duration: 225ms;
-$ripple-fade-out-duration: 300ms;
-$ripple-fade-out-opacity-duration: 1200ms;
+$duration: 120ms;
+$duration-popover: 200ms;
+$ripple-fade-in-duration: 120ms;
+$ripple-fade-out-duration: 200ms;
+$ripple-fade-out-opacity-duration: 200ms;
 
 //
 // Timing functions
 //
 
-$ease: cubic-bezier(0.4, 0.0, 0.2, 1);
-$ease-out: cubic-bezier(0.0, 0.0, 0.2, 1);
-$ease-in: cubic-bezier(0.4, 0.0, 1, 1);
-$ease-in-out: cubic-bezier(0.4, 0.0, 0.6, 1);
+$ease: cubic-bezier(0.2, 0, 0, 1);
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+$ease-in: cubic-bezier(0.2, 0, 0, 1);
+$ease-in-out: cubic-bezier(0.2, 0, 0, 1);
 
 //
 // Transition shorthands
@@ -52,69 +54,44 @@ $transition: all $duration $ease-out;
 $transition-shadow: box-shadow $duration $ease-out;
 
 //
-// Shadows
+// Elevation. @shopno_shadow is rgb(16,24,23) in light and black in dark.
+//
+// NOTE: GTK3 clips box-shadow on popovers and menus to their allocation,
+// so those use the short ambient part of elevation 3 and let the xfwm4
+// compositor draw the long drop shadow. CSD windows get the full
+// elevation 2 because GTK reserves decoration margin for it.
 //
 
-// Values are based on:
-// https://github.com/material-components/material-components-web/blob/master/packages/mdc-elevation/_variables.scss
+$elevation-1: if($variant == 'light',
+  0 1px 3px gtkalpha($shadow-color, 0.12),
+  0 1px 3px gtkalpha($shadow-color, 0.40));
 
-// NOTE: box-shadow blur less than 2px doesn't work properly, see
-// https://gitlab.gnome.org/GNOME/gtk/issues/511
+$elevation-2: if($variant == 'light',
+  (0 18px 48px gtkalpha($shadow-color, 0.24), 0 2px 6px gtkalpha($shadow-color, 0.10)),
+  (0 22px 56px gtkalpha($shadow-color, 0.55), 0 2px 8px gtkalpha($shadow-color, 0.35)));
 
-// NOTE 2: Compared to rendering on the Web, GTK seems to have a bigger blur.
+$elevation-2-backdrop: if($variant == 'light',
+  (0 10px 28px gtkalpha($shadow-color, 0.16), 0 2px 6px gtkalpha($shadow-color, 0.08)),
+  (0 12px 32px gtkalpha($shadow-color, 0.40), 0 2px 8px gtkalpha($shadow-color, 0.25)));
 
-$shadow-z1:
-  0 1px 2px rgba(black, 0.15),
-  0 0 1px rgba(black, 0.12),
-  0 1px 2px rgba(black, 0.1);
-$shadow-z2:
-  0 3px 4px rgba(black, 0.15),
-  0 2px 2px rgba(black, 0.16),
-  0 1px 3px rgba(black, 0.12);
-$shadow-z3:
-  0 1px 1px rgba(black, 0.08),
-  0 2px 3px rgba(black, 0.14),
-  0 1px 3px rgba(black, 0.12);
-$shadow-z4:
-  0 1px 2px rgba(black, 0.1),
-  0 3px 4px rgba(black, 0.14),
-  0 1px 6px rgba(black, 0.12);
-$shadow-z5:
-  0 1px 2px rgba(black, 0.06),
-  0 3px 4px rgba(black, 0.08),
-  0 1px 6px rgba(black, 0.06);
-$shadow-z6:
-  0 1px 2px rgba(black, 0.12),
-  0 4px 5px rgba(black, 0.16),
-  0 1px 6px rgba(black, 0.1);
-$shadow-z8:
-  0 2px 0 rgba(black, 0.08),
-  0 7px 9px rgba(black, 0.15),
-  0 5px 11px rgba(black, 0.16);
-$shadow-z12:
-  0 1px 3px rgba(black, 0.1),
-  0 14px 15px rgba(black, 0.15),
-  0 9px 17px rgba(black, 0.15);
-$shadow-z16:
-  0 1px 3px rgba(black, 0.1),
-  0 16px 18px rgba(black, 0.15),
-  0 11px 23px rgba(black, 0.13);
-$shadow-z24:
-  0 2px 4px rgba(black, 0.1),
-  0 25px 28px rgba(black, 0.16),
-  0 17px 36px rgba(black, 0.15);
+$elevation-3: if($variant == 'light',
+  (inset 0 1px c(line_highlight), 0 4px 12px gtkalpha($shadow-color, 0.12)),
+  (inset 0 1px c(line_highlight), 0 4px 14px gtkalpha($shadow-color, 0.35)));
 
-$text-shadow:
-  0 1px 1px rgba(black, 0.2),
-  0 1px 2px rgba(black, 0.14),
-  0 1px 3px rgba(black, 0.12);
+// Fluent's z-levels, mapped onto the three elevations.
+$shadow-z1: $elevation-1;
+$shadow-z2: $elevation-1;
+$shadow-z3: $elevation-1;
+$shadow-z4: 0 4px 12px gtkalpha($shadow-color, if($variant == 'light', 0.12, 0.35));
+$shadow-z5: $shadow-z4;
+$shadow-z6: $shadow-z4;
+$shadow-z8: $shadow-z4;
+$shadow-z12: $elevation-2;
+$shadow-z16: $elevation-2;
+$shadow-z24: $elevation-2;
+
+$text-shadow: 0 1px 2px gtkalpha($shadow-color, 0.2);
 
 // workaround for selection-mode checkboxes
-$icon-shadow-z2:
-  0 1px 1px rgba(black, 0.2),
-  0 2px 2px rgba(black, 0.14),
-  0 1px 3px rgba(black, 0.12);
-$icon-shadow-z4:
-  0 2px 2px rgba(black, 0.2),
-  0 3px 4px rgba(black, 0.14),
-  0 1px 6px rgba(black, 0.12);
+$icon-shadow-z2: $elevation-1;
+$icon-shadow-z4: $shadow-z4;

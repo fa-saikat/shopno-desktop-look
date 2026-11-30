@@ -61,12 +61,12 @@
   color: $text;
 
   &:hover {
-    background-color: darken($background, 5%);
+    background-color: gtkdarken($background, 5%);
     color: $text;
   }
 
   &:active {
-    background-color: darken($background, 10%);
+    background-color: gtkdarken($background, 10%);
     color: $text;
   }
 
@@ -76,8 +76,8 @@
   }
 
   &:selected {
-    background-color: $primary;
-    color: on($primary);
+    background-color: $selected-bg;
+    color: $selected-fg;
   }
 }
 
@@ -155,7 +155,7 @@ iconview {
 .rubberband,
 rubberband {
   border: 1px solid $primary;
-  background-color: rgba($primary, 0.3);
+  background-color: gtkalpha($primary, 0.3);
 }
 
 flowbox {
@@ -172,10 +172,10 @@ flowbox {
     }
 
     &:focus {
-      background-image: url("assets/selected-line.png"), url("assets/selected-line@2.png");
+      background-image: image($primary);
       background-position: ($space-size - 2px) center;
       background-repeat: no-repeat;
-      background-size: 3px 32px;
+      background-size: 3px 16px;
       outline: none;
     }
 
@@ -275,47 +275,6 @@ spinner {
 /****************
  * Text Entries *
  ****************/
-%linked_round_entry {
-  &:not(:only-child) {
-    border-image-width: 4px 4px 4px 4px;
-    border-image-slice: 4 4 4 4;
-    border-image-repeat: stretch;
-    border-image-source: -gtk-scaled(url("assets/linked-entry-normal#{$asset-suffix}.png"), url("assets/linked-entry-normal#{$asset-suffix}@2.png"));
-
-    &:focus {
-      border-image-source: -gtk-scaled(url("assets/linked-entry-focus#{$asset-suffix}.png"), url("assets/linked-entry-focus#{$asset-suffix}@2.png"));
-    }
-
-    &:disabled {
-      border-image-source: -gtk-scaled(url("assets/linked-entry-disabled#{$asset-suffix}.png"), url("assets/linked-entry-disabled#{$asset-suffix}@2.png"));
-    }
-
-    &:first-child {
-      border-image-source: -gtk-scaled(url("assets/linked-entry-firstchild-normal#{$asset-suffix}.png"), url("assets/linked-entry-firstchild-normal#{$asset-suffix}@2.png"));
-
-      &:focus {
-        border-image-source: -gtk-scaled(url("assets/linked-entry-firstchild-focus#{$asset-suffix}.png"), url("assets/linked-entry-firstchild-focus#{$asset-suffix}@2.png"));
-      }
-
-      &:disabled {
-        border-image-source: -gtk-scaled(url("assets/linked-entry-firstchild-disabled#{$asset-suffix}.png"), url("assets/linked-entry-firstchild-disabled#{$asset-suffix}@2.png"));
-      }
-    }
-
-    &:last-child {
-      border-image-source: -gtk-scaled(url("assets/linked-entry-lastchild-normal#{$asset-suffix}.png"), url("assets/linked-entry-lastchild-normal#{$asset-suffix}@2.png"));
-
-      &:focus {
-        border-image-source: -gtk-scaled(url("assets/linked-entry-lastchild-focus#{$asset-suffix}.png"), url("assets/linked-entry-lastchild-focus#{$asset-suffix}@2.png"));
-      }
-
-      &:disabled {
-        border-image-source: -gtk-scaled(url("assets/linked-entry-lastchild-disabled#{$asset-suffix}.png"), url("assets/linked-entry-lastchild-disabled#{$asset-suffix}@2.png"));
-      }
-    }
-  }
-}
-
 %entry,
 entry {
   min-height: $medium-size - 4px;
@@ -323,37 +282,18 @@ entry {
   border-radius: $corner-radius;
   caret-color: currentColor; // this shouldn't be needed.
   border: 1px solid $border;
+  @include entry(normal);
 
-  @if $window =='round' {
-    @include entry(round-normal);
-
-    &:hover, &:drop(active) {
-      @include entry(round-hover);
-    }
-
-    &:focus {
-      @include entry(round-focus);
-    }
-
-    &:disabled {
-      @include entry(round-disabled);
-    }
+  &:hover, &:drop(active) {
+    @include entry(hover);
   }
 
-  @else {
-    @include entry(normal);
+  &:focus {
+    @include entry(focus);
+  }
 
-    &:hover, &:drop(active) {
-      @include entry(hover);
-    }
-
-    &:focus {
-      @include entry(focus);
-    }
-
-    &:disabled {
-      @include entry(disabled);
-    }
+  &:disabled {
+    @include entry(disabled);
   }
 
   &.flat {
@@ -407,7 +347,7 @@ entry {
       @include entry(normal, $e_color);
 
       &:focus {
-        @include entry(checked, $e_color);
+        @include entry(focus, $e_color);
       }
 
       &:disabled {
@@ -428,9 +368,7 @@ entry {
   .linked:not(.vertical) > & {
     @extend %linked-solid;
 
-    @if $window =='round' {
-      @extend %linked_round_entry;
-    }
+    
   }
 
   // Vertically linked entries
@@ -509,20 +447,21 @@ treeview entry {
   }
 }
 
+// Flat buttons on accent/status fills (selection mode, infobars).
 %button-on-dark {
-  color: on(dark, secondary);
+  color: on($primary, secondary);
   @extend %button-flat;
 
   &:focus, &:hover, &:active, &:checked {
-    color: on(dark);
+    color: on($primary);
   }
 
   &:disabled {
-    color: on(dark, secondary-disabled);
+    color: on($primary, secondary-disabled);
   }
 
   &:checked:disabled {
-    color: on(dark, disabled);
+    color: on($primary, disabled);
   }
 }
 
@@ -698,17 +637,17 @@ button {
       margin: $space-size / 2;
       box-shadow: none;
       border: none;
-      background-color: $red-a200;
-      color: white;
+      background-color: $error;
+      color: $on-primary;
 
       &:hover {
-        background-color: $red-a100;
-        color: white;
+        background-color: gtklighten($error, 8%);
+        color: $on-primary;
       }
 
       &:active {
-        background-color: $red-800;
-        color: white;
+        background-color: gtkdarken($error, 10%);
+        color: $on-primary;
       }
     }
 
@@ -736,26 +675,26 @@ button {
 
       &:hover {
         box-shadow: inset 0 0 0 9999px transparent,
-          0 2px (4px * .6) -1px rgba($b_color, 0.2),
-          0 4px (5px * .6) 0 rgba($b_color, 0.14),
-          0 1px (10px * .6) 0 rgba($b_color, 0.12);
+          0 2px (4px * .6) -1px gtkalpha($b_color, 0.2),
+          0 4px (5px * .6) 0 gtkalpha($b_color, 0.14),
+          0 1px (10px * .6) 0 gtkalpha($b_color, 0.12);
       }
 
       &:checked {
         background-clip: border-box;
-        background-color: mix(on($b_color), $b_color, percentage(0.3));
-        border-color: mix(on($b_color), $b_color, percentage(0.3));
+        background-color: gtkmix(on($b_color), $b_color, percentage(0.3));
+        border-color: gtkmix(on($b_color), $b_color, percentage(0.3));
       }
 
       &:checked:hover {
         box-shadow: inset 0 0 0 9999px transparent,
-          0 3px 3px -3px rgba($b_color, 0.3),
-          0 2px 3px -1px rgba($b_color, 0.24),
-          0 2px 5px 0 rgba($b_color, 0.12);
+          0 3px 3px -3px gtkalpha($b_color, 0.3),
+          0 2px 3px -1px gtkalpha($b_color, 0.24),
+          0 2px 5px 0 gtkalpha($b_color, 0.12);
       }
 
       &:focus {
-        box-shadow: 0 0 0 2px rgba($b_color, 0.35);
+        box-shadow: 0 0 0 2px gtkalpha($b_color, 0.35);
       }
 
       &.flat {
@@ -767,7 +706,7 @@ button {
         }
 
         &:checked {
-          background-color: rgba($b_color, 0.3);
+          background-color: gtkalpha($b_color, 0.3);
         }
       }
     }
@@ -820,11 +759,12 @@ button {
   }
 
   // tango icons don't need shadows
+  // Icon buttons (titlebuttons, toolbar, close) follow the 4px rule.
+  // Only an explicit .circular request from the app stays round (below).
   @at-root %circular-button,
   &.close,
   &.circular {
-    // The Bloody Circul Button
-    border-radius: $circular-radius;
+    border-radius: $corner-radius;
 
     &:not(:hover):not(:focus):not(:active):not(:checked) {
       @if $variant =="light" {
@@ -839,11 +779,15 @@ button {
     // label { padding: 0; }
   }
 
+  &.circular {
+    border-radius: $circular-radius;
+  }
+
   @at-root %small-button {
     min-height: $small-size;
     min-width: $small-size;
     padding: 0;
-    border-radius: $circular-radius;
+    border-radius: $corner-radius;
   }
 }
 
@@ -968,7 +912,7 @@ button {
 
     > entry.error + entry.warning,
     > entry.warning + entry.error {
-      border-#{$_border}-color: mix($error, $warning, 50%);
+      border-#{$_border}-color: gtkmix($error, $warning, 50%);
     }
 
     > entry:not(:only-child) + button:not(.combo) {
@@ -1025,7 +969,6 @@ button {
 }
 
 // Apply the rules defined above
-@if $window =='default' {
   .linked:not(.vertical) {
     &:not(.path-bar):not(.nautilus-path-bar) {
       @include linking_rules($entry_rules: 'true');
@@ -1041,7 +984,6 @@ button {
   .linked.vertical {
     @include linking_rules($vert: 'true');
   }
-}
 
 // menu buttons
 modelbutton.flat,
@@ -1274,21 +1216,7 @@ combobox {
     border-radius: $corner-radius;
     border-right-width: 1px;
 
-    @if $window =='round' {
-
-      // reset
-      &, &:first-child, &:last-child {
-        @include entry(round-normal);
-
-        &:focus {
-          @include entry(round-focus);
-        }
-
-        &:disabled {
-          @include entry(round-disabled);
-        }
-      }
-    }
+    
 
     &:first-child {
       margin-right: -$medium-size;
@@ -1417,9 +1345,9 @@ toolbar {
       background-color: transparent;
       background-image: linear-gradient(to bottom,
           transparent,
-          rgba(black, 0.1) 30%,
-          rgba(black, 0.2) 50%,
-          rgba(black, 0.4));
+          gtkalpha($shadow-color, 0.1) 30%,
+          gtkalpha($shadow-color, 0.2) 50%,
+          gtkalpha($shadow-color, 0.4));
     }
   }
 
@@ -1542,12 +1470,12 @@ searchbar > revealer > box {
 %titlebar-entry {
   background-color: if($topbar =='light' and $variant =='light', $base, $titlebar-divider);
   color: $titlebar-text;
-  box-shadow: 0 2px 3px rgba(black, 0.06);
+  box-shadow: 0 2px 3px gtkalpha($shadow-color, 0.06);
   border-image: none;
   border: none;
 
   &:hover {
-    box-shadow: 0 2px 3px rgba(black, 0.08), inset 0 0 0 1px $titlebar-divider;
+    box-shadow: 0 2px 3px gtkalpha($shadow-color, 0.08), inset 0 0 0 1px $titlebar-divider;
   }
 
   &:focus {
@@ -1607,7 +1535,7 @@ searchbar > revealer > box {
   }
 
   @else {
-    background-color: rgba($titlebar, 0.98);
+    background-color: gtkalpha($titlebar, 0.98);
   }
 
   &:disabled {
@@ -1664,13 +1592,7 @@ searchbar > revealer > box {
   .linked > entry:not(:only-child) {
     border-radius: $corner-radius;
 
-    @if $window =='round' {
-      &, &:first-child, &:last-child {
-        &, &:focus, &:disabled {
-          border-image: none;
-        }
-      }
-    }
+    
   }
 
   // Titlebar Buttons
@@ -1977,13 +1899,13 @@ headerbar {
 
     &.close {
       &:hover, &:backdrop:hover {
-        background-color: $red-300;
-        color: on($red-300);
+        background-color: $error;
+        color: on($error);
       }
 
       &:active {
-        background-color: $red-600;
-        color: on($red-600);
+        background-color: gtkdarken($error, 10%);
+        color: $on-primary;
       }
     }
 
@@ -2127,19 +2049,19 @@ treeview.view {
 
   // FIXME: Avoid transparency background-color being slightly darker
   &:selected {
-    background-color: $overlay-checked;
+    background-color: $selected-bg;
     box-shadow: none;
-    color: $text;
+    color: $selected-fg;
   }
 
   .background:not(.csd) > notebook.frame scrolledwindow.frame &:hover {
     // Fix for xfce4 setting
-    background-color: mix($text, $base, 6%);
+    background-color: gtkmix($text, $base, 6%);
   }
 
   .background:not(.csd) > notebook.frame scrolledwindow.frame &:selected {
     // Fix for xfce4 setting
-    background-color: mix($text, $base, 10%);
+    background-color: $selected-bg;
   }
 
   &:hover, &:selected {
@@ -2164,7 +2086,7 @@ treeview.view {
   &:drop(active) {
     border-style: solid none;
     border-width: 1px;
-    border-color: mix($text, $primary, 50%);
+    border-color: gtkmix($text, $primary, 50%);
 
     &.after {
       border-top-style: none;
@@ -2461,7 +2383,7 @@ popover.background {
 
   &, .csd & {
     @if $outline =='true' {
-      border: 1px solid if($variant =='light', rgba(black, 0.2), rgba(white, 0.12));
+      border: 1px solid $frame;
     }
 
     border-radius: $popover-radius;
@@ -2863,10 +2785,10 @@ scrollbar {
   // slider
   slider {
     transition: background-color $duration $ease-out;
-    min-width: if($window =='round', $space-size, ($space-size + 4px));
-    min-height: if($window =='round', $space-size, ($space-size + 4px));
+    min-width: $space-size + 4px;
+    min-height: $space-size + 4px;
     border: none;
-    border-radius: if($window =='round', $circular_radius, 0);
+    border-radius: 0;
     background-clip: padding-box;
     background-color: $track;
 
@@ -2884,11 +2806,11 @@ scrollbar {
   }
 
   &.horizontal slider {
-    margin: if($window =='round', $space-size, $space-size 0);
+    margin: $space-size 0;
   }
 
   &.vertical slider {
-    margin: if($window =='round', $space-size, 0 $space-size);
+    margin: 0 $space-size;
   }
 
   &.fine-tune {
@@ -2898,11 +2820,11 @@ scrollbar {
     }
 
     &.horizontal slider {
-      margin: if($window =='round', $space-size / 2, $space-size / 2 0);
+      margin: $space-size / 2 0;
     }
 
     &.vertical slider {
-      margin: if($window =='round', $space-size / 2, 0 $space-size / 2);
+      margin: 0 $space-size / 2;
     }
   }
 
@@ -2919,14 +2841,14 @@ scrollbar {
         min-width: $space-size;
         min-height: $space-size;
         margin: $space-size / 2;
-        border: 1px solid rgba($base, 0.3);
+        border: 1px solid gtkalpha($base, 0.3);
       }
 
       button {
         min-width: $space-size;
         min-height: $space-size;
         margin: $space-size / 2;
-        border: 1px solid rgba($base, 0.3);
+        border: 1px solid gtkalpha($base, 0.3);
         border-radius: $circular-radius;
         background-color: $text-disabled;
         background-clip: padding-box;
@@ -2960,7 +2882,7 @@ scrollbar {
 
     &.dragging,
     &.hovering {
-      background-color: rgba($surface, 0.9);
+      background-color: gtkalpha($surface, 0.9);
     }
   }
 
@@ -3032,7 +2954,7 @@ switch {
 
     &:hover {
       box-shadow: none;
-      background-color: lighten($primary, 5%);
+      background-color: $primary-hover;
     }
   }
 
@@ -3084,12 +3006,16 @@ switch {
     -gtk-icon-shadow: $icon-shadow-z4;
   }
 
-  @each $s, $as in ('', '-unchecked'),
-  (':checked', '-checked') {
-    &#{$s} {
-      -gtk-icon-source: -gtk-scaled(url("assets/selectionmode-checkbox#{$as}#{$asset-suffix}.png"),
-        url("assets/selectionmode-checkbox#{$as}#{$asset-suffix}@2.png"));
-    }
+  color: $text-on-media;
+  -gtk-icon-source: -gtk-recolor(url("assets/scalable/checkbox-unchecked-symbolic.svg"));
+
+  &:checked {
+    color: $primary;
+    -gtk-icon-source: -gtk-recolor(url("assets/scalable/checkbox-checked-symbolic.svg"));
+    background-image: image($on-primary);
+    background-size: 12px 12px;
+    background-position: center center;
+    background-repeat: no-repeat;
   }
 }
 
@@ -3131,7 +3057,7 @@ radio {
     transition: background-image 0;
 
     &:hover {
-      color: darken($primary, 10%);
+      color: $primary-hover;
     }
 
     &:disabled {
@@ -3297,7 +3223,7 @@ scale {
   $_marks_distance: 7px;
   $trough_size: 2px;
   $finetune_trough_size: 4px;
-  $slider_size: 26px;
+  $slider_size: 20px;
   $slider_margin: -($slider_size - $trough_size) / 2;
   $finetune_slider_margin: -($slider_size - $finetune_trough_size) / 2;
   $color_slider_margin: -($slider_size) * 3 / 4;
@@ -3319,20 +3245,25 @@ scale {
     min-width: $slider_size;
     margin: $slider_margin;
     transition: background-image $duration $ease-out;
-    border-radius: 50%;
-    color: $primary;
-    background-repeat: no-repeat;
-    background-size: auto;
-    background-position: center;
+    border-radius: $circular-radius;
 
-    @each $s, $as in ('', ''),
-    (':hover', '-hover'),
-    (':active', '-active'),
-    (':disabled', '-disabled') {
-      &#{$s} {
-        $_url: 'assets/scale-slider#{$as}#{$asset-suffix}';
-        background-image: -gtk-scaled(url('#{$_url}.png'), url('#{$_url}@2.png'));
-      }
+    border: 1px solid $border;
+    background-color: $base;
+    background-image: radial-gradient(circle, $primary 4px, transparent 5px);
+    box-shadow: $elevation-1;
+
+    &:hover {
+      background-image: radial-gradient(circle, $primary-hover 5px, transparent 6px);
+    }
+
+    &:active {
+      background-image: radial-gradient(circle, $primary-hover 3px, transparent 4px);
+    }
+
+    &:disabled {
+      box-shadow: none;
+      background-color: $base-alt;
+      background-image: radial-gradient(circle, $text-disabled 4px, transparent 5px);
     }
   }
 
@@ -3430,38 +3361,6 @@ scale {
     indicator {
       min-height: 1px;
       min-width: $_marks_length;
-    }
-  }
-
-  // *WARNING* scale with marks madness following
-  @each $dir_class, $dir_infix in ('horizontal', 'horz'),
-  ('vertical', 'vert') {
-
-    @each $marks_infix, $marks_class in ('marks-before', 'marks-before:not(.marks-after)'),
-    ('marks-after', 'marks-after:not(.marks-before)') {
-      &.#{$dir_class}.#{$marks_class} {
-        slider {
-          min-height: 38px;
-          min-width: 38px;
-          margin: -18px;
-          background-color: transparent;
-
-          @each $state, $state_infix in ('', ''),
-          (':disabled', '-disabled') {
-            &#{$state} {
-              $_scale_asset: 'assets/scale-#{$dir_infix}-#{$marks_infix}-slider#{$state_infix}#{$asset-suffix}';
-              background-image: -gtk-scaled(url('#{$_scale_asset}.png'), url('#{$_scale_asset}@2.png')),
-              radial-gradient(circle, transparent 10%, transparent 0%);
-            }
-          }
-
-          &:active {
-            $_scale_asset: 'assets/scale-#{$dir_infix}-#{$marks_infix}-slider#{$asset-suffix}';
-            background-image: -gtk-scaled(url('#{$_scale_asset}.png'), url('#{$_scale_asset}@2.png')),
-            radial-gradient(circle, $overlay-active 10%, transparent 0%);
-          }
-        }
-      }
     }
   }
 
@@ -3764,7 +3663,7 @@ separator {
  * Lists *
  *********/
 %circular_list {
-  border-radius: $corner-radius + 1px;
+  border-radius: $corner-radius;
   box-shadow: none;
   border: 1px solid $divider;
 }
@@ -3820,7 +3719,7 @@ list {
 row {
   @at-root %row_activatable, &.activatable {
     outline: none;
-    background-image: image(rgba($primary, 0));
+    background-image: image(gtkalpha($primary, 0));
     background-position: ($space-size / 2) center;
     background-repeat: no-repeat;
     background-size: 3px 16px;
@@ -3848,7 +3747,7 @@ row {
   &:selected {
     @extend %selected_items;
     color: inherit; // for overlays
-    background-image: url("assets/selected-line.png"), url("assets/selected-line@2.png");
+    background-image: image($primary);
     transition: box-shadow $ripple-fade-out-opacity-duration $ease-out,
       background-image $ripple-fade-out-opacity-duration $ease-out;
 
@@ -3958,7 +3857,7 @@ calendar {
 
   &:selected {
     @extend %selected_items;
-    border-radius: $corner-radius + 1px;
+    border-radius: $corner-radius;
   }
 
   &.header {
@@ -4178,7 +4077,7 @@ stacksidebar.sidebar {
   row {
     min-height: 32px;
     padding: 0 8px - 6px;
-    border-radius: $bar-size;
+    border-radius: $corner-radius;
 
     &:selected {
       font-weight: 500;
@@ -4248,10 +4147,10 @@ placessidebar.sidebar {
     }
 
     &:selected {
-      background-color: $overlay-checked;
-      color: $text;
+      background-color: $selected-bg;
+      color: $selected-fg;
       font-weight: 500;
-      background-image: url("assets/selected-line.png"), url("assets/selected-line@2.png");
+      background-image: image($primary);
       background-position: ($space-size / 2) center;
       background-repeat: no-repeat;
       background-size: 3px 16px;
@@ -4558,12 +4457,13 @@ colorswatch {
     }
   }
 
+  // check mark on a dark user color: the lightest token in this theme
   &.dark {
-    color: on(dark);
+    color: $text-on-media;
   }
 
   &.light {
-    color: on(light);
+    color: c(ink);
   }
 
   &#add-color-button {
@@ -4691,7 +4591,7 @@ decoration {
   // server-side decorations as used by mutter
   .ssd & {
     border-radius: $window-radius $window-radius 0 0;
-    box-shadow: 0 0 0 1px if($variant =='light', $border, rgba(white, 0.35)); // just doing borders, wm draws actual shadows
+    box-shadow: 0 0 0 1px $frame; // just doing borders, wm draws actual shadows
   }
 
   .csd.popup & {
@@ -4702,7 +4602,7 @@ decoration {
     }
 
     @else {
-      box-shadow: $shadow-z4, 0 0 0 1px if($variant =='light', rgba(black, 0.06), rgba(white, 0.2));
+      box-shadow: $shadow-z4, 0 0 0 1px $frame;
     }
   }
 
@@ -4736,19 +4636,20 @@ decoration {
 }
 
 // catch all extend :)
+// Selection is accent-soft with ink text, never an accent fill.
 %selected_items {
-  color: $text;
-  background-color: $overlay-selected;
+  color: $selected-fg;
+  background-color: $selected-bg;
 }
 
 %selected_items_color {
-  color: $primary;
-  background-color: rgba($primary, 0.2);
+  color: $selected-fg;
+  background-color: $selected-bg;
 }
 
 %selected_items_primary {
-  color: on($primary);
-  background-color: $primary;
+  color: $selected-fg;
+  background-color: $selected-bg;
 }
 
 .monospace {
@@ -4791,7 +4692,7 @@ cursor-handle {
   padding-left: 8px;
   padding-right: 8px;
   border: solid 1px $divider;
-  border-radius: $corner-radius + 1px;
+  border-radius: $corner-radius;
   box-shadow: inset 0 -2px $divider;
   background-color: $surface;
   color: $text;

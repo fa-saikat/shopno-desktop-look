@@ -1,99 +1,98 @@
-# Fluent gtk theme
+# Shopno GTK theme
 
-Fluent gtk theme is a Fluent design theme for GNOME/GTK based desktop environments. See also [Fluent Icon theme](https://github.com/vinceliuice/Fluent-icon-theme).
+GTK 3 and xfwm4 theme for ShopnoOS (Debian, Xfce, X11). It implements the
+Shopno Design System: a 4px radius, three elevation levels, and an accent
+color with surface tints that follow the wallpaper.
 
-### Normal version
-![screenshot01](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/screenshot01.png?raw=true)
+Shopno is a fork of [Fluent gtk theme](https://github.com/vinceliuice/Fluent-gtk-theme)
+by vinceliuice, licensed GPL-3.0 (see `COPYING`).
 
-### Blur version (Only for Gnome-Shell desktop)
-![screenshot-blur](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/screenshot-blur.jpg?raw=true)
+## Variants
 
-#### Blur version requirement
+- `Shopno`: light
+- `Shopno-Dark`: dark
 
-- [Blur My Shell](https://github.com/aunetx/blur-my-shell)
+## Colors are runtime tokens
+
+The compiled CSS has no literal colors. Every widget rule references a GTK
+named color such as `@shopno_accent` or `@shopno_bg_window`. The values live
+in two small files next to `gtk.css`:
+
+- `gtk-3.0/colors.css`: light
+- `gtk-3.0/colors-dark.css`: dark
+
+Their sources are in `src/colors/`. To change a color, edit those files. You
+don't need to rebuild the SASS. `shopno-accent` (planned) will rewrite them
+from the current wallpaper.
 
 ## Requirements
 
-- GTK `>=3.20`
-- `gnome-themes-extra` (or `gnome-themes-standard`)
-- Murrine engine — The package name depends on the distro.
-  - `gtk-engine-murrine` on Arch Linux
-  - `gtk-murrine-engine` on Fedora
-  - `gtk2-engine-murrine` on openSUSE
-  - `gtk2-engines-murrine` on Debian, Ubuntu, etc.
-- `sassc` — build dependency
+- GTK `>= 3.24`
+- `sassc` (build only)
+- `gtk2-engines-murrine` (GTK 2 apps only)
 
-## Installation
-
-### Manual Installation
-
-Run the following commands in the terminal:
+## Install
 
 ```sh
-./install.sh
+./install.sh                 # both variants into ~/.themes or ~/.local/share/themes
+./install.sh -c dark         # only Shopno-Dark
+sudo ./install.sh            # system-wide, /usr/share/themes
+./install.sh -u              # uninstall
 ```
 
-> Tip: `./install.sh` allows the following options:
+Options:
 
 ```
--d, --dest DIR          Specify destination directory (Default: /usr/share/themes)
-
--n, --name NAME         Specify theme name (Default: Fluent)
-
--t, --theme VARIANT     Specify theme color variant(s) [default|purple|pink|red|orange|yellow|green|grey|teal|all] (Default: blue)
-
--c, --color VARIANT     Specify color variant(s) [standard|light|dark] (Default: All variants)
-
--s, --size VARIANT      Specify size variant [standard|compact] (Default: All variants)
-
--i, --icon VARIANT      Specify icon variant(s) for shell panel
-                        [default|apple|simple|gnome|ubuntu|arch|manjaro|fedora|debian|void|opensuse|popos|mxlinux|zorin|endeavouros|tux|nixos]
-                        (Default: Windows icon)
-
--l, --libadwaita        Install link to gtk4 config for theming libadwaita
-
--u, --uninstall         Uninstall themes or link for libadwaita
-
---tweaks                Specify versions for tweaks [solid|float|round|blur|noborder|square]
-                        solid:    no transparency version
-                        float:    floating panel
-                        round:    rounded windows
-                        blur:     blur version for 'Blur-Me'
-                        noborder: windows and menu with no border
-                        square:   square windows button
-
--h, --help              Show help
+-d, --dest DIR          Destination directory
+-n, --name NAME         Theme name (Default: Shopno)
+-c, --color VARIANT     [light|dark] (Default: both)
+-l, --libadwaita        Link gtk-4.0 into ~/.config/gtk-4.0
+-u, --uninstall         Remove the installed theme(s)
 ```
 
-![theme-view](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/theme-view.png?raw=true)
-
-> For more information, run: `./install.sh --help`
-
-### Flatpak Installation
-
-Automatically install your host GTK+ theme as a Flatpak.
-
-- [pakitheme](https://github.com/refi64/pakitheme)
-
-### Wallpaper
-[Install Wallpapers](https://github.com/vinceliuice/Fluent-gtk-theme/tree/Wallpaper)
-
-#### Preview
-![wallpaper](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/wallpaper-view.png?raw=true)
-
-### Firefox theme
-[Install Firefox theme](src/firefox)
-
-#### Preview
-![firefox-view](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/firefox-view.png?raw=true)
-
-### Fix for Dash to panel
-
-Just install the compact version
+Then pick the theme in Settings › Appearance and Window Manager, or run:
 
 ```sh
-./install.sh --tweaks compact
+xfconf-query -c xsettings -p /Net/ThemeName -s Shopno
+xfconf-query -c xfwm4 -p /general/theme -s Shopno
 ```
 
-## Gtk theme widgets
-![screenshot02](https://github.com/vinceliuice/Fluent-gtk-theme/blob/Images/screenshot02.png?raw=true)
+## Testing in an Xfce VM
+
+```sh
+tools/make-test-bundle.sh        # -> release/shopno-test.tar.xz
+```
+
+Copy the tarball into the VM, then in the VM's Xfce session:
+
+```sh
+tar -xJf shopno-test.tar.xz && cd shopno-test
+./setup.sh                       # installs themes + wallpapers, applies Padma light
+shopno-palette krishnachura dark # palette, variant and matching wallpaper at once
+shopno-palette borsha            # keeps the current light/dark
+./setup.sh --revert              # restore the previous theme and wallpaper
+```
+
+Wallpapers live in `src/wallpapers/` (`shopno-<palette>-<light|dark>.jpg`).
+
+The wallpaper palettes come from `src/colors/make-palettes.py`, which also
+prints the contrast ratios.
+
+## Development
+
+`./parse-sass.sh` compiles every variant into `build/` to check that the
+SASS builds.
+
+- `src/_sass/_colors.scss` maps Fluent's color variables onto `@shopno_*`
+  tokens. SASS can't do color math on runtime colors, so derived colors are
+  written as GTK CSS expressions (`alpha()`, `mix()`, `shade()`) through
+  `gtkalpha()`, `gtkmix()`, `gtkdarken()` and `gtklighten()`.
+- `src/_sass/_variables.scss` holds the radius, motion and elevation values.
+
+## Known limits
+
+- GTK 4: the CSS is built from the same tokens, but some widgets are still
+  drawn from Fluent's PNG assets, and libadwaita apps use their own fixed
+  accent colors.
+- GTK 2, the xfwm4 decorations and the thumbnails still use Fluent's colors.
+- Qt apps need Kvantum with matching values.

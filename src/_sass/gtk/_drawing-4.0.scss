@@ -137,8 +137,8 @@
     background-clip: border-box;
     background-color: $primary;
     color: on($primary);
-    border-color: lighten($primary, 5%);
-    border-bottom-color: darken($primary, 5%);
+    border-color: $primary-hover;
+    border-bottom-color: $primary-hover;
     transition: $transition, background-color $ripple-fade-out-duration $ease-out;
   }
 
@@ -148,10 +148,10 @@
 
   @if $t == checked-disabled {
     box-shadow: none;
-    background-color: rgba($primary, 0.35);
-    border-color: rgba($primary, 0.35);
+    background-color: gtkalpha($primary, 0.35);
+    border-color: gtkalpha($primary, 0.35);
     background-clip: padding-box;
-    color: rgba(on($primary), 0.5);
+    color: gtkalpha(on($primary), 0.5);
   }
 
   @if $t == flat-normal {

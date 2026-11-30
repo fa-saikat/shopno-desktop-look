@@ -142,13 +142,13 @@ navigation-view-page > toolbarview > scrolledwindow > viewport > clamp {
 // Gnome Weather
 //
 
-@define-color weather_temp_chart_fill_color #{rgba($warning, 0.5)};
-@define-color weather_temp_chart_stroke_color #{darken($warning, 10%)};
-@define-color weather_thermometer_warm_color #{if($variant == 'light', $yellow-700, $yellow-600)};
-@define-color weather_thermometer_cold_color #{if($variant == 'light', $blue-700, $blue-600)};
+@define-color weather_temp_chart_fill_color #{gtkalpha($warning, 0.5)};
+@define-color weather_temp_chart_stroke_color #{gtkdarken($warning, 10%)};
+@define-color weather_thermometer_warm_color #{$warning};
+@define-color weather_thermometer_cold_color #{$primary};
 
-$weather_thermometer_high_color: $yellow-700;
-$weather_thermometer_low_color: $blue-700;
+$weather_thermometer_high_color: $warning;
+$weather_thermometer_low_color: $primary;
 $weather_forecast_color: if($variant == 'light', #ae7b03, #fdd835);
 
 #places-label {
@@ -249,7 +249,7 @@ scrolledwindow.inline undershoot.top {
 }
 
 .search-view menubutton button:focus:focus-visible {
-  outline-color: rgba(white, 0.3);
+  outline-color: gtkalpha(white, 0.3);
 }
 
 image.circular {
@@ -361,13 +361,13 @@ event {
 
   &:not(.timed).color-dark {
     color: white;
-    outline-color: rgba(0, 0, 0, 0.3);
+    outline-color: gtkalpha($shadow-color, 0.3);
   }
 
   &.timed,
   &:not(.timed).color-light {
-    color: gtkalpha(black, 0.75);
-    outline-color: rgba(255, 255, 255, 0.5);
+    color: gtkalpha($shadow-color, 0.75);
+    outline-color: gtkalpha(c(ink), 0.5);
   }
 
 }
@@ -417,7 +417,7 @@ button:checked:not(:backdrop) .calendar-color-image,
 .calendars-list .calendar-color-image:not(:backdrop):not(:disabled),
 .calendar-list .calendar-color-image:not(:backdrop):not(:disabled),
 .sources-button:not(:backdrop):not(:disabled) .calendar-color-image {
-  -gtk-icon-shadow: 0 1px gtkalpha(black, 0.1);
+  -gtk-icon-shadow: 0 1px gtkalpha($shadow-color, 0.1);
 }
 
 // Date chooser
@@ -706,7 +706,7 @@ menubutton stack > box {
   background-color: $primary;
   border-radius: 0;
   color: on($primary);
-  text-shadow: 0 1px 0 rgba(black, 0.2);
+  text-shadow: 0 1px 0 gtkalpha($shadow-color, 0.2);
 }
 
 screenshot-carousel box.frame {
@@ -868,14 +868,14 @@ screenshot-carousel button,
 
     &:hover {
       color: #1c71d8;
-      background-color: lighten(#fdf8d7, 5%);
+      background-color: gtklighten(#fdf8d7, 5%);
       background-image: linear-gradient($border 1px, transparent 1px),
         linear-gradient(90deg, $border 1px, transparent 1px);
     }
 
     &:active {
       color: #1c71d8;
-      background-color: darken(#fdf8d7, 5%);
+      background-color: gtkdarken(#fdf8d7, 5%);
       background-image: linear-gradient($border 1px, transparent 1px),
         linear-gradient(90deg, $border 1px, transparent 1px);
     }
@@ -1022,7 +1022,7 @@ button.star {
 }
 
 star-image {
-  color: $yellow-400;
+  color: $warning;
 }
 
 .dimmer-label {
@@ -1042,7 +1042,7 @@ star-image {
 }
 
 .upgrade-banner-background {
-  background: linear-gradient(to bottom, $green-400, $blue-400);
+  background: linear-gradient(to bottom, $success, $primary);
   color: white;
 }
 
@@ -1185,29 +1185,29 @@ carousel.card {
   }
 
   &.green, &.details-rating-0 {
-    color: darken($success, 15%);
-    background-color: rgba($success, 0.15);
+    color: gtkdarken($success, 15%);
+    background-color: gtkalpha($success, 0.15);
   }
 
   &.blue,
   &.details-rating-5 {
-    color: $blue-400;
-    background-color: rgba($blue-400, 0.15);
+    color: $primary;
+    background-color: gtkalpha($primary, 0.15);
   }
 
   &.yellow, &.details-rating-12 {
-    color: darken($warning, 15%);
-    background-color: rgba($warning, 0.15);
+    color: gtkdarken($warning, 15%);
+    background-color: gtkalpha($warning, 0.15);
   }
 
   &.details-rating-15 {
-    color: $orange-400;
-    background-color: rgba($orange-400, .15);
+    color: $warning;
+    background-color: gtkalpha($warning, .15);
   }
 
   &.red, &.details-rating-18 {
-    color: darken($error, 15%);
-    background-color: rgba($error, 0.15);
+    color: gtkdarken($error, 15%);
+    background-color: gtkalpha($error, 0.15);
   }
 }
 
@@ -1246,11 +1246,11 @@ scrolledwindow.fake-adw-status-page > viewport > box > clamp > box > .title:not(
 }
 
 statuspage.icon-dropshadow image.icon {
-  -gtk-icon-shadow: 0 1px 12px rgba(0, 0, 0, 0.05),
-    0 -1px rgba(0, 0, 0, 0.05),
-    1px 0 rgba(0, 0, 0, 0.1),
-    0 1px rgba(0, 0, 0, 0.3),
-    -1px 0 rgba(0, 0, 0, 0.1);
+  -gtk-icon-shadow: 0 1px 12px gtkalpha($shadow-color, 0.05),
+    0 -1px gtkalpha($shadow-color, 0.05),
+    1px 0 gtkalpha($shadow-color, 0.1),
+    0 1px gtkalpha($shadow-color, 0.3),
+    -1px 0 gtkalpha($shadow-color, 0.1);
 }
 
 window.info scrollbar.vertical {

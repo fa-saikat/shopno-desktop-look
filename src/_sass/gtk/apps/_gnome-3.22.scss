@@ -4,13 +4,13 @@
 
 .nautilus-window {
   &.background.csd {
-    background-color: rgba($base-alt, 0.95);
+    background-color: gtkalpha($base-alt, 0.95);
     border-radius: 0 0 $window-radius $window-radius;
 
     @if $opacity == 'solid' or $blur == 'true' {
       background-color: $base-alt;
     } @else {
-      background-color: rgba($base-alt, 0.95);
+      background-color: gtkalpha($base-alt, 0.95);
     }
 
     &.unified { // >= 40.0
@@ -25,10 +25,10 @@
         }
       } @else {
         headerbar.titlebar {
-          background-color: rgba($titlebar, 0.98);
+          background-color: gtkalpha($titlebar, 0.98);
         }
         placessidebar.sidebar {
-          background-color: rgba($base-alt, 0.95);
+          background-color: gtkalpha($base-alt, 0.95);
         }
       }
     }
@@ -57,7 +57,7 @@
 
       > stack {
         background-color: $base;
-        border-radius: 0 0 $window-radius + 1px $window-radius + 1px;
+        border-radius: 0 0 $window-radius $window-radius;
       }
 
       scrolledwindow > .view:not(:selected):not(:hover):not(:checked) {
@@ -84,7 +84,7 @@
     }
 
     &:not(.unified) box + separator + overlay > notebook > stack { // reset for siebar mode
-      border-radius: 0 0 $window-radius + 1px 0;
+      border-radius: 0 0 $window-radius 0;
     }
   }
 
@@ -99,7 +99,7 @@
     margin: 6px;
     border-style: none;
     border-radius: $window-radius;
-    background-color: rgba($background, 0.95);
+    background-color: gtkalpha($background, 0.95);
 
     button {
       margin: (32px - $small-size) / 2;
@@ -138,7 +138,7 @@
 %desktop-canvas-item,
 .nautilus-desktop.nautilus-canvas-item {
   // background-color: $scrim;
-  color: on(dark);
+  color: $text-on-media;
   text-shadow: $text-shadow;
 }
 
@@ -247,7 +247,7 @@
   @extend %entry-tag;
 }
 
-.conflict-row:not(:selected) { background-color: mix($warning, $base, percentage(0.3)); }
+.conflict-row:not(:selected) { background-color: gtkmix($warning, $base, percentage(0.3)); }
 
 // Icon view
 .nautilus-window flowboxchild {
@@ -255,7 +255,7 @@
 
   .icon-item-background {
     padding: $space-size;
-    border-radius: $bar-size;
+    border-radius: $corner-radius;
   }
 
   &:selected {
@@ -266,12 +266,12 @@
 }
 
 .nautilus-window notebook :not(treeview).view {
-  border-radius: $bar-size;
+  border-radius: $corner-radius;
 
   selection,
   &:selected {
     @extend %selected_items_primary;
-    background-image: image($primary);
+    background-image: image($selected-bg);
   }
 }
 
@@ -603,10 +603,10 @@ window.background.csd {
 
           row.activatable {
             &:selected {
-              background-image: url("assets/selected-line.png"), url("assets/selected-line@2.png");
+              background-image: image($primary);
               background-position: ($space-size - 2px) center;
               background-repeat: no-repeat;
-              background-size: 3px 24px;
+              background-size: 3px 16px;
             }
           }
 
@@ -750,7 +750,7 @@ window.background.csd.unified {
 
 frame#hourly-forecast-frame,
 frame#daily-forecast-frame {
-  > border { border: 1px solid if($variant == 'light', rgba(black, 0.15), rgba(white, 0.15)); }
+  > border { border: 1px solid $frame; }
 }
 
 
@@ -902,8 +902,8 @@ window.background > box.vertical > toolbar.primary-toolbar {
     background: none;
 
     > row.activatable:selected {
-      background-color: $primary;
-      color: on($primary);
+      background-color: $selected-bg;
+      color: $selected-fg;
 
       // > widget > box.horizontal > label {
       //   color: $text; // not use !
@@ -1223,7 +1223,7 @@ ideeditorutilities > dzldockpaned > box > stackswitcher {
     background-color: transparent;
 
     &:active {
-      background-image: radial-gradient(circle, rgba($primary, 0.7) 10%, transparent 0%);
+      background-image: radial-gradient(circle, gtkalpha($primary, 0.7) 10%, transparent 0%);
     }
 
     &:checked {
@@ -1319,7 +1319,7 @@ button.photos-filter-preview {
     color: $text;
 
     image {
-      color: on(dark);
+      color: $text-on-media;
       -gtk-icon-shadow: $text-shadow;
     }
   }
@@ -1350,17 +1350,18 @@ overlay grid.horizontal > revealer > scrolledwindow.frame {
 }
 
 .side-panel .view {
-  // background-color: mix(@theme_fg_color, @theme_bg_color, 0.9);
+  // background-color: gtkmix(@theme_fg_color, @theme_bg_color, 0.9);
   background-image: image($base-alt);
 
-  &:hover { background-image: image(mix($text, $base-alt, percentage(0.08))); }
+  &:hover { background-image: image(gtkmix($text, $base-alt, percentage(0.08))); }
 }
 
 .side-panel .view:selected {
-  // background-color: mix(@theme_fg_color, @theme_bg_color, 0.5);
-  background-image: image($primary);
+  // background-color: gtkmix(@theme_fg_color, @theme_bg_color, 0.5);
+  background-image: image($selected-bg);
+  color: $selected-fg;
 
-  &:hover { background-image: image(mix(on($primary), $primary, percentage(0.08))); }
+  &:hover { background-image: image(gtkmix($text, $selected-bg, percentage(0.06))); }
 }
 
 .songs-list {
@@ -1699,7 +1700,7 @@ preferencesgroup, .geary-accounts-editor-pane {
   scrolledwindow.frame { border: none; }
 }
 
-$geary-topbar: if($variant == 'light' and $topbar == 'dark', rgba($titlebar, $blur_opacity + 0.1), rgba($titlebar, $blur_opacity/3));
+$geary-topbar: if($variant == 'light' and $topbar == 'dark', gtkalpha($titlebar, $blur_opacity + 0.1), gtkalpha($titlebar, $blur_opacity/3));
 
 .geary-main-window {
   > deck > overlay > .geary-main-layout {
@@ -1751,19 +1752,19 @@ $geary-topbar: if($variant == 'light' and $topbar == 'dark', rgba($titlebar, $bl
         background-color: $base;
 
         &:first-child {
-          border-top-left-radius: 8px;
-          border-top-right-radius: 8px;
+          border-top-left-radius: $corner-radius;
+          border-top-right-radius: $corner-radius;
         }
       }
 
       .geary-attachment-pane {
-        border-radius: 0 0 8px 8px;
+        border-radius: 0 0 $corner-radius $corner-radius;
 
         actionbar.background {
           background-color: transparent;
 
           > revealer > box {
-            border-radius: 0 0 6px 6px;
+            border-radius: 0 0 $corner-radius $corner-radius;
           }
         }
       }

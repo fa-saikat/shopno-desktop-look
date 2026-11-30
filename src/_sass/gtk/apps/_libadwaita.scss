@@ -59,19 +59,19 @@ button {
 
     &.keyboard-activating,
     &:active {
-      background-image: image(transparentize(black, .8));
+      background-image: image(gtkalpha($shadow-color, 0.2));
     }
 
     &:checked {
-      background-image: image(transparentize(black, .85));
+      background-image: image(gtkalpha($shadow-color, 0.15));
 
       &:hover {
-        background-image: image(transparentize(black, .95));
+        background-image: image(gtkalpha($shadow-color, 0.05));
       }
 
       &.keyboard-activating,
       &:active {
-        background-image: image(transparentize(black, .7));
+        background-image: image(gtkalpha($shadow-color, 0.3));
       }
     }
   }
@@ -557,7 +557,7 @@ viewswitcher {
       box-shadow: inset 0 -2px $primary;
 
       &:hover {
-        box-shadow: inset 0 -2px lighten($primary, 15%);
+        box-shadow: inset 0 -2px $primary-hover;
       }
     }
   }
@@ -603,7 +603,7 @@ viewswitcherbar actionbar > revealer > box {
       box-shadow: inset 0 2px $primary;
 
       &:hover {
-        box-shadow: inset 0 2px lighten($primary, 15%);
+        box-shadow: inset 0 2px $primary-hover;
       }
     }
   }
@@ -1208,7 +1208,7 @@ toolbarview {
 
   > .top-bar.raised {
     box-shadow: 0 1px $border,
-                0 3px 6px rgba(black, 0.1);
+                0 3px 6px gtkalpha($shadow-color, 0.1);
 
     &.border {
       box-shadow: 0 1px $border;
@@ -1217,7 +1217,7 @@ toolbarview {
 
   > .bottom-bar.raised {
     box-shadow: 0 -1px $border,
-                0 -3px 6px rgba(black, 0.1);
+                0 -3px 6px gtkalpha($shadow-color, 0.1);
 
     &.border {
       box-shadow: 0 -1px $border;
@@ -1443,7 +1443,7 @@ panelthemeselector { // Gnome builder
         background-color: $primary;
 
         &, &:hover, &:active {
-          box-shadow: 0 2px 3px -1px rgba(black, 0.08), 0 1px 2px 0 rgba(black, 0.1);
+          box-shadow: 0 2px 3px -1px gtkalpha($shadow-color, 0.08), 0 1px 2px 0 gtkalpha($shadow-color, 0.1);
         }
       }
     }
@@ -1464,7 +1464,7 @@ themeswitcher { // Gnome console
     background-color: $primary;
 
     &, &:hover, &:active {
-      box-shadow: 0 2px 3px -1px rgba(black, 0.08), 0 1px 2px 0 rgba(black, 0.1);
+      box-shadow: 0 2px 3px -1px gtkalpha($shadow-color, 0.08), 0 1px 2px 0 gtkalpha($shadow-color, 0.1);
     }
   }
 
@@ -1498,7 +1498,7 @@ themeswitcher { // Gnome console
     }
 
     &.light {
-      color: gtkalpha(black, .8);
+      color: gtkalpha($shadow-color, .8);
       background-color: white;
     }
 
@@ -1515,7 +1515,7 @@ themeswitcher { // Gnome console
 
 floating-sheet {
   > dimming {
-    background-color: rgba(black, 0.25);
+    background-color: gtkalpha($shadow-color, 0.25);
   }
 
   > sheet.background {

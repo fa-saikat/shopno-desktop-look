@@ -44,13 +44,13 @@ wnck-pager {
 
   &:active { background-color: $overlay-active; }
 
-  &:selected { background-color: $primary; }
+  &:selected { background-color: $selected-bg; }
 }
 
 XfdesktopIconView.view {
   border-radius: $corner-radius;
   background-color: transparent;
-  color: on(dark);
+  color: $text-on-media;
   text-shadow: $text-shadow;
 
   // XfdesktopIconView uses :active instead of :selected for selection
@@ -58,6 +58,7 @@ XfdesktopIconView.view {
     @extend %selected_items;
 
     box-shadow: none;
+    text-shadow: none;
   }
 
   // .label { text-shadow: $text-shadow; }
@@ -205,4 +206,4 @@ window.background.csd.thunar {
 #docklike-plugin button { min-width: $medium-size; min-height: $medium-size + $space-size; }
 #docklike-plugin button.hover_group { background-color: on($panel, divider); }
 #docklike-plugin button.active_group { background-color: on($panel, track); }
-#docklike-plugin button.active_group.hover_group { background-color: rgba($primary, 0.12); }
+#docklike-plugin button.active_group.hover_group { background-color: gtkalpha($primary, 0.12); }

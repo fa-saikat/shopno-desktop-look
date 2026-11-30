@@ -1,2 +1,4 @@
 *-temp.scss
+build/
 release/*.tar.xz
+shopno-wallpapers.zip

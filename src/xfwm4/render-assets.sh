@@ -5,8 +5,8 @@ OPTIPNG="/usr/bin/optipng"
 
 INDEX="assets.txt"
 
-for window in '' '-square'; do
-for color in '' '-Light' '-Dark'; do
+for window in ''; do
+for color in '-Light' '-Dark'; do
 
 ASSETS_DIR="assets${window}${color}"
 SRC_FILE="assets${window}${color}.svg"

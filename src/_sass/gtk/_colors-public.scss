@@ -93,8 +93,8 @@ read if you used those and something break with a version upgrade you're on your
 @define-color wm_bg #{"" + $titlebar};
 @define-color wm_unfocused_bg #{"" + $titlebar-backdrop};
 @define-color wm_unfocused_bg #{"" + $titlebar-backdrop};
-@define-color wm_button_close_hover_bg #{"" + $red-300};
-@define-color wm_button_close_active_bg #{"" + $red-600};
+@define-color wm_button_close_hover_bg #{"" + $error};
+@define-color wm_button_close_active_bg #{"" + gtkdarken($error, 10%)};
 
 /*
 FIXME this is really an API */
@@ -102,21 +102,17 @@ FIXME this is really an API */
 @define-color placeholder_text_color #{"" + $placeholder_text_color};
 
 /* Very contrasty background for text views (@theme_text_color foreground) */
-@define-color text_view_bg #{"" + if($variant == 'light', $base, darken($base, 6%))};
+@define-color text_view_bg #{"" + if($variant == 'light', $base, gtkdarken($base, 6%))};
 
 // Budgie-desktop specific indicator colours
 
 // unfocused window 'dot(s)'
-@define-color budgie_tasklist_indicator_color #{"" + $primary};
 // focused window 'line'
-@define-color budgie_tasklist_indicator_color_active #{"" + $primary};
 // group-ed and unfocused window 'line(s)'
-@define-color budgie_tasklist_indicator_color_active_window #{"" + mix(white, $panel, 54%)};
 // attention 'dot'
 // FIXME: we can't fill whole widget backgrounds with our suggestion colour
 //        because of lacking specific style-class on 'needs_attention' state,
 //        so use warning orange dot instead.
-@define-color budgie_tasklist_indicator_color_attention #{"" + $warning};
 
 //
 // Color Palette Definitions for compatibility with Granite.

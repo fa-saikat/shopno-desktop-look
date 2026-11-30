@@ -102,8 +102,8 @@ window.background.chromium {
 
   // For prominent button, starred icon, etc.
   treeview.view.cell:selected:focus {
-    color: on($primary);
-    background-image: image($primary);
+    color: $selected-fg;
+    background-image: image($selected-bg);
   }
 
   // For table header
@@ -130,7 +130,7 @@ window.background.chromium {
   }
 }
 
-tooltip.background.chromium { background-color: rgba($tooltip, 1); }
+tooltip.background.chromium { background-color: gtkalpha($tooltip, 1); }
 
 
 /***********
@@ -207,11 +207,11 @@ tooltip.background.chromium { background-color: rgba($tooltip, 1); }
     // make check/radio visible regardless of whether the background is bright or dark
     > checkbutton > check:not(:checked):not(:indeterminate),
     > radiobutton > radio:not(:checked):not(:indeterminate) {
-      color: $grey-600;
+      color: $text-secondary;
 
-      &:hover, &:active { color: $grey-500; }
+      &:hover, &:active { color: $text; }
 
-      &:disabled { color: rgba($grey-600, 0.5); }
+      &:disabled { color: gtkalpha($text-secondary, 0.5); }
     }
   }
 
@@ -415,7 +415,7 @@ window.background:not(.solid-csd):not(.csd) {
     > button.flat.small-button {
       // 'close' button
       border: none;
-      border-radius: $circular-radius;
+      border-radius: $corner-radius;
     }
 
     // FIXME: Breaks DroidCam style and does not change anything in LibreOffice
@@ -447,12 +447,17 @@ window.background:not(.solid-csd):not(.csd) {
   scrolledwindow.frame { border: none; }
 
   treeview.view {
-    &:selected, &:hover {
-      background-image: image($primary);
+    &:hover {
+      background-image: image($overlay-hover);
       background-color: transparent;
-      color: on($primary);
+    }
 
-      label { color: on($primary); }
+    &:selected {
+      background-image: image($selected-bg);
+      background-color: transparent;
+      color: $selected-fg;
+
+      label { color: $selected-fg; }
     }
   }
 }
