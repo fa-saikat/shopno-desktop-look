@@ -24,8 +24,37 @@ in two small files next to `gtk.css`:
 - `gtk-3.0/colors-dark.css`: dark
 
 Their sources are in `src/colors/`. To change a color, edit those files. You
-don't need to rebuild the SASS. `shopno-accent` (planned) will rewrite them
-from the current wallpaper.
+don't need to rebuild the SASS.
+
+## Accent from the wallpaper
+
+`tools/shopno-accent` takes the accent and surface tint from the Xfce
+wallpaper and recolors GTK 3/4 and the xfwm4 frames:
+
+```sh
+shopno-accent                  # apply once, from the current wallpaper
+shopno-accent --watch          # keep following wallpaper changes (autostart this)
+shopno-accent --image FILE     # apply from a file
+shopno-accent --dry-run -v --image FILE   # print the tokens, write nothing
+shopno-accent --stop           # stop the watcher
+```
+
+- It picks the wallpaper's characteristic hue (coverage and colorfulness),
+  makes an accent for each variant that passes 4.5:1 on `bg-window` and with
+  its on-accent text, and tints surfaces and text toward that hue.
+- The shipped wallpapers (`shopno-<padma|krishnachura|borsha>-<light|dark>`)
+  use the fixed palettes from `src/colors/palettes/`. A grey wallpaper falls
+  back to Padma.
+- It writes `~/.config/shopno/colors.css` and `colors-dark.css` (for applets)
+  and the theme's colors files. A theme installed in `~/.local/share/themes`
+  is updated in place. For a system-wide install it creates a per-user overlay
+  in `~/.local/share/themes` (symlinks plus our own colors and frames), which
+  GTK and xfwm4 use first. It reloads by toggling the theme names.
+- It needs `python3-gi` (GdkPixbuf) and `python3-cairo` (frames for extracted
+  colors; the palettes ship pre-rendered frames).
+
+`tools/shopno-palette <palette> [light|dark]` switches to a shipped
+wallpaper and variant.
 
 ## Requirements
 
@@ -72,6 +101,7 @@ tar -xJf shopno-test.tar.xz && cd shopno-test
 ./setup.sh                       # installs themes + wallpapers, applies Padma light
 shopno-palette krishnachura dark # palette, variant and matching wallpaper at once
 shopno-palette borsha            # keeps the current light/dark
+# any other wallpaper (Desktop settings) recolors the theme via shopno-accent --watch
 ./setup.sh --revert              # restore the previous theme and wallpaper
 ```
 

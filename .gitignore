@@ -2,3 +2,4 @@
 build/
 release/*.tar.xz
 shopno-wallpapers.zip
+__pycache__/

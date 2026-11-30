@@ -12,6 +12,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 BIN_DIR="$HOME/.local/bin"
 WALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/shopno"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/shopno-accent.desktop"
+ACCENT_STATE="${XDG_CONFIG_HOME:-$HOME/.config}/shopno"
+TOOLS=(shopno-palette shopno-accent shopno-xfwm4-render.py)
 STATE="$THEMES_DIR/.shopno-previous"
 
 if [[ "$UID" -eq 0 ]]; then
@@ -40,7 +43,9 @@ if [[ "${1:-}" == "--revert" ]]; then
     fi
     rm -f "$STATE" "$STATE.wallpapers"
   fi
-  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$BIN_DIR/shopno-palette" "$WALL_DIR"
+  "$BIN_DIR/shopno-accent" --stop > /dev/null 2>&1 || true
+  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$WALL_DIR" "$AUTOSTART" "$ACCENT_STATE"
+  for tool in "${TOOLS[@]}"; do rm -f "$BIN_DIR/$tool"; done
   echo "Reverted."
   exit 0
 fi
@@ -61,7 +66,7 @@ fi
 
 rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi"
 cp -r "$HERE/themes/"Shopno* "$THEMES_DIR/"
-install -m 755 "$HERE/shopno-palette" "$BIN_DIR/shopno-palette"
+for tool in "${TOOLS[@]}"; do install -m 755 "$HERE/$tool" "$BIN_DIR/$tool"; done
 mkdir -p "$WALL_DIR"
 cp -f "$HERE/wallpapers/"*.jpg "$WALL_DIR/"
 
@@ -72,7 +77,26 @@ if [[ "$(xfconf-query -c xsettings -p /Gdk/WindowScalingFactor 2> /dev/null || e
   xfconf-query -c xfwm4 -p /general/theme -s Shopno-xhdpi
 fi
 # Padma, light: sets the GTK + xfwm4 theme and the wallpaper.
+[[ -x "$BIN_DIR/shopno-accent" ]] && "$BIN_DIR/shopno-accent" --stop > /dev/null 2>&1 || true
 "$BIN_DIR/shopno-palette" padma light
+
+# Follow wallpaper changes: now, and at every login.
+mkdir -p "$(dirname "$AUTOSTART")"
+cat > "$AUTOSTART" << DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Shopno accent
+Comment=Take the accent color from the wallpaper
+Exec=$BIN_DIR/shopno-accent --watch
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+DESKTOP
+setsid -f "$BIN_DIR/shopno-accent" --watch > "$ACCENT_STATE/watch.log" 2>&1 < /dev/null
+
+if ! python3 -c 'import cairo' 2> /dev/null; then
+  echo "Note: python3-cairo isn't installed, so window frames won't follow"
+  echo "      non-Shopno wallpapers. Fix: sudo apt install python3-cairo"
+fi
 
 if ! dpkg -s gtk2-engines-murrine > /dev/null 2>&1; then
   echo "Note: gtk2-engines-murrine isn't installed; GTK 2 apps will look unstyled."
@@ -85,7 +109,13 @@ Shopno installed to $THEMES_DIR and applied.
 HiDPI (2x) window frames: Settings > Window Manager > Shopno-xhdpi
 (shopno-palette keeps whichever you pick).
 
-Switch palette and variant (colors, theme and wallpaper together):
+Any wallpaper now recolors the theme: pick one in Desktop settings and
+the accent and surface tint follow it (log: $ACCENT_STATE/watch.log).
+Apply by hand / check what it picked:
+  shopno-accent -v
+  cat $ACCENT_STATE/state.json
+
+Switch to a shipped wallpaper, light or dark:
   shopno-palette padma light
   shopno-palette krishnachura dark
   shopno-palette borsha            # keeps the current light/dark
