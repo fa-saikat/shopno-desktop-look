@@ -52,10 +52,17 @@ Architecture: all
 Depends:
  shopno-gtk-themes (= ${binary:Version}),
  shopno-wallpapers (= ${binary:Version}),
+ python3,
  x11-xserver-utils,
  xfconf,
  ${misc:Depends},
+Recommends:
+ libgtk-3-bin,
 Description: Tools for the ShopnoOS desktop look
  shopno-palette-switcher switches Xfce to one of the Shopno palettes (Padma,
  Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
  frames (2x on scaled screens) and the matching wallpaper together.
+ .
+ shopno-icon-accent recolors the current icon pack's folders (Qogir,
+ Papirus, Adwaita, Breeze) to the theme's accent, in a per-user overlay;
+ the palette switcher runs it after each switch unless it is turned off.

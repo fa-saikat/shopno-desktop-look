@@ -118,6 +118,11 @@ jobs:
           apt-get install -y --no-install-recommends dbus
           dbus-run-session .github/test-palette.sh
 
+      - name: Test shopno-icon-accent
+        run: |
+          apt-get install -y --no-install-recommends papirus-icon-theme
+          dbus-run-session .github/test-icon-accent.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: deb-${{ matrix.distro }}
@@ -158,6 +163,11 @@ jobs:
         run: |
           dnf install -y dbus-daemon
           dbus-run-session .github/test-palette.sh
+
+      - name: Test shopno-icon-accent
+        run: |
+          dnf install -y papirus-icon-theme
+          dbus-run-session .github/test-icon-accent.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -205,6 +215,11 @@ jobs:
         run: |
           pacman -S --noconfirm --needed dbus
           dbus-run-session .github/test-palette.sh
+
+      - name: Test shopno-icon-accent
+        run: |
+          pacman -S --noconfirm --needed papirus-icon-theme
+          dbus-run-session .github/test-icon-accent.sh
 
       - uses: actions/upload-artifact@v4
         with:

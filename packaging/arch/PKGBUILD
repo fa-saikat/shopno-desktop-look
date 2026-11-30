@@ -43,9 +43,11 @@ package_shopno-wallpapers() {
 }
 
 package_shopno-theme-tools() {
-  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette-switcher'
+  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette-switcher, shopno-icon-accent'
   depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel"
-           'bash' 'xfconf' 'xorg-xrandr')
-  install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette-switcher"
+           'bash' 'python' 'xfconf' 'xorg-xrandr')
+  optdepends=('gtk-update-icon-cache: faster icon lookups for recolored folders')
+  install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette-switcher" \
+    "$pkgbase-$pkgver/bin/shopno-icon-accent"
   install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }

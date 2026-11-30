@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""shopno-icon-accent: folder icons in the accent of the current Shopno theme.
+
+    shopno-icon-accent                    recolor the current icon pack's folders
+    shopno-icon-accent --accent '#c2410c' use this color instead of the theme's
+    shopno-icon-accent --off              remove the recolored folders, stay off
+    shopno-icon-accent --status           show what is set
+    shopno-icon-accent --auto             recolor unless turned off (the palette
+                                          switcher runs this after each switch)
+
+The accent comes from the current GTK theme's colors (Padma, Krishnachura
+Dark, ...). The pack's folder color family moves to the accent's hue at the
+pack's own lightness and chroma, so folders keep their shading. The
+recolored SVGs (folders and the other place icons drawn in the folder
+colors: home, desktop, network, ...) go into a per-user overlay,
+~/.local/share/icons/<pack>,
+which GTK merges with the real pack: only the folders change, the pack
+itself is never touched. Its light/dark siblings (Qogir-Dark, ...) are
+recolored too. Works with packs that draw folders as flat-colored SVGs
+(Qogir, Papirus, Adwaita, Breeze); PNG or gradient packs are left alone.
+
+On by default: running it (or the palette switcher) recolors; --off turns
+it off until it is run again by hand.
+"""
+
+import argparse
+import configparser
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser('~')
+DATA_HOME = os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share')
+CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME') or os.path.join(HOME, '.config')
+DATA_DIRS = [d for d in (os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share').split(':') if d]
+OFF_MARK = os.path.join(CONFIG_HOME, 'shopno', 'icon-accent-off')
+OVERLAY_MARK = '.shopno-overlay'          # shared with tools/shopno-accent
+
+ICON_DATA = os.path.join(DATA_HOME, 'icons')
+ICON_SEARCH = [ICON_DATA, os.path.join(HOME, '.icons')] + [os.path.join(d, 'icons') for d in DATA_DIRS]
+THEME_SEARCH = [os.path.join(DATA_HOME, 'themes'), os.path.join(HOME, '.themes')] + \
+    [os.path.join(d, 'themes') for d in DATA_DIRS]
+# Every place icon drawn in the folder colors is recolored (folders, home,
+# desktop, network, trash, ...), whatever its name; logos keep their colors.
+LOGO_RE = re.compile(r'^(start-here|distributor-logo|.*-logo)', re.I)
+SEED_NAMES = ['folder.svg', 'folder-documents.svg', 'user-home.svg', 'folder-download.svg']
+HEX_RE = re.compile(r'#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b')
+ACCENT_RE = re.compile(r'@define-color\s+shopno_accent\s+(#[0-9a-fA-F]{6})\s*;')
+
+QUIET = False
+
+
+def say(msg):
+    if not QUIET:
+        print('shopno-icon-accent: ' + msg)
+
+
+# ===================================================================== color
+
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def linear_to_srgb(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def rgb_to_oklab(rgb):
+    r, g, b = (srgb_to_linear(c) for c in rgb)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = (math.copysign(abs(v) ** (1 / 3), v) for v in (l, m, s))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def oklab_to_linear(lab):
+    L, a, b = lab
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def rgb_to_oklch(rgb):
+    L, a, b = rgb_to_oklab(rgb)
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def oklch_to_rgb(L, C, h):
+    """OKLCH -> sRGB, reducing chroma until the color fits the gamut."""
+    hr = math.radians(h)
+    for _ in range(40):
+        lin = oklab_to_linear((L, C * math.cos(hr), C * math.sin(hr)))
+        if all(-1e-4 <= c <= 1 + 1e-4 for c in lin):
+            return tuple(min(1.0, max(0.0, linear_to_srgb(max(0.0, c)))) for c in lin)
+        C *= 0.92
+    lin = oklab_to_linear((L, 0, 0))
+    return tuple(min(1.0, max(0.0, linear_to_srgb(max(0.0, c)))) for c in lin)
+
+
+def hex_to_rgb(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def rgb_to_hex(rgb):
+    return '#%02x%02x%02x' % tuple(round(c * 255) for c in rgb)
+
+
+def expand_hex(h):
+    h = h.lower()
+    return h if len(h) == 6 else ''.join(c * 2 for c in h)
+
+
+# ===================================================================== xfconf
+
+def xfconf(*args):
+    try:
+        r = subprocess.run(['xfconf-query'] + list(args), capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def reload_icons(theme):
+    """Toggle the icon theme name so open windows load the overlay."""
+    xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName', '-s', 'hicolor')
+    time.sleep(1.0)        # shorter toggles can be coalesced and missed
+    xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName', '-s', theme)
+
+
+# ===================================================================== accent
+
+def theme_accent(name):
+    """The accent of GTK theme `name` if it is a Shopno theme, else None.
+    A dark theme ("Padma Dark") uses its dark colors."""
+    for base in THEME_SEARCH:
+        gtk = os.path.join(base, name, 'gtk-3.0')
+        if not os.path.isdir(gtk):
+            continue
+        dark = name.endswith(' Dark') or name.endswith('-Dark')
+        for f in (['colors-dark.css', 'colors.css'] if dark else ['colors.css']):
+            try:
+                with open(os.path.join(gtk, f)) as fh:
+                    m = ACCENT_RE.search(fh.read())
+            except OSError:
+                continue
+            if m:
+                return m.group(1).lower()
+        return None
+    return None
+
+
+# ===================================================================== icons
+
+def icon_theme_dir(name):
+    """Where the real (non-overlay) icon theme lives, searching like GTK."""
+    for base in ICON_SEARCH:
+        p = os.path.join(base, name)
+        if os.path.isfile(os.path.join(p, 'index.theme')) and \
+                not os.path.exists(os.path.join(p, OVERLAY_MARK)):
+            return p
+    return None
+
+
+def places_dirs(theme_dir):
+    """The theme's folder-icon directories, from its index.theme."""
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(os.path.join(theme_dir, 'index.theme'), encoding='utf-8')
+        sec = cp['Icon Theme']
+    except (configparser.Error, KeyError):
+        return []
+    dirs = []
+    for key in ('Directories', 'ScaledDirectories'):
+        for d in sec.get(key, '').split(','):
+            d = d.strip()
+            if not d or 'symbolic' in d:
+                continue
+            ctx = cp[d].get('Context', '') if cp.has_section(d) else ''
+            if ctx == 'Places' or (not ctx and 'places' in d.lower()):
+                if os.path.isdir(os.path.join(theme_dir, d)) and d not in dirs:
+                    dirs.append(d)
+    return dirs
+
+
+def detect_folder_colors(theme_dir, dirs):
+    """The pack's folder color family: {hex: count}. Empty if none found."""
+    counts = {}
+    for d in dirs:
+        for n in SEED_NAMES:
+            try:
+                with open(os.path.join(theme_dir, d, n), errors='replace') as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            for h in HEX_RE.findall(text):
+                h = expand_hex(h)
+                counts[h] = counts.get(h, 0) + 1
+    sat = {}
+    for h, n in counts.items():
+        L, C, hue = rgb_to_oklch(hex_to_rgb(h))
+        if C >= 0.04 and 0.15 <= L <= 0.95:
+            sat[h] = (n, hue)
+    if not sat:
+        return {}
+    main_hue = max(sat.items(), key=lambda kv: kv[1][0])[1][1]
+
+    def near(h):
+        return min(abs(h - main_hue), 360 - abs(h - main_hue)) <= 30
+    return {h: n for h, (n, hue) in sat.items() if near(hue)}
+
+
+def icon_family(name):
+    """The theme and its installed light/dark siblings (Qogir, Qogir-Dark...)."""
+    base = re.sub(r'-(dark|light|Dark|Light)$', '', name)
+    out = []
+    for n in [name, base, base + '-Dark', base + '-Light', base + '-dark', base + '-light']:
+        if n not in out and icon_theme_dir(n):
+            out.append(n)
+    return out
+
+
+def update_icon_cache(path):
+    try:
+        subprocess.run(['gtk-update-icon-cache', '-q', '-f', '-t', path],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        pass   # GTK scans the directories without a cache, just a bit slower
+
+
+def recolor_theme(name, hue):
+    """Write the overlay for one icon theme. Returns (changed, message);
+    changed is None when the theme can't be recolored."""
+    system = icon_theme_dir(name)
+    if system is None:
+        return None, '%s: not installed' % name
+    user = os.path.join(ICON_DATA, name)
+    if os.path.realpath(system) == os.path.realpath(user) or \
+            (os.path.exists(user) and not os.path.exists(os.path.join(user, OVERLAY_MARK))):
+        return None, ('%s is installed in %s, where its recolored folders would have to '
+                      'go; install it in /usr/share/icons or ~/.icons instead' % (name, ICON_DATA))
+    dirs = places_dirs(system)
+    colors = detect_folder_colors(system, dirs)
+    if not colors:
+        return None, '%s: no flat folder color found (PNG or gradient pack)' % name
+    cmap = {}
+    for h in colors:
+        L, C, _ = rgb_to_oklch(hex_to_rgb(h))
+        cmap[h] = rgb_to_hex(oklch_to_rgb(L, C, hue))
+    stamp = json.dumps({'from': system, 'map': cmap}, sort_keys=True)
+    mark = os.path.join(user, OVERLAY_MARK)
+    if os.path.isfile(mark):
+        with open(mark) as f:
+            if f.read().strip() == stamp:
+                return False, '%s: already in this accent' % name
+
+    alts = []
+    for h in cmap:
+        alts.append(h)
+        if h[0] == h[1] and h[2] == h[3] and h[4] == h[5]:
+            alts.append(h[0] + h[2] + h[4])          # #rgb shorthand
+    pattern = re.compile('#(%s)(?![0-9a-fA-F])' % '|'.join(alts), re.I)
+
+    if os.path.isdir(user):
+        shutil.rmtree(user)
+    store = os.path.join(user, '.recolored')
+    os.makedirs(store)
+    shutil.copyfile(os.path.join(system, 'index.theme'), os.path.join(user, 'index.theme'))
+
+    written = {}     # source realpath -> stored file (shared across sizes)
+    count = 0
+    for d in dirs:
+        src_dir = os.path.join(system, d)
+        for n in sorted(os.listdir(src_dir)):
+            if not n.endswith('.svg') or LOGO_RE.match(n):
+                continue
+            real = os.path.realpath(os.path.join(src_dir, n))
+            if real not in written:
+                try:
+                    with open(real, errors='replace') as f:
+                        text = f.read()
+                except OSError:
+                    continue
+                new = pattern.sub(lambda m: cmap[expand_hex(m.group(0)[1:])], text)
+                if new == text:
+                    written[real] = None
+                    continue
+                stored = os.path.join(store, '%d.svg' % len(written))
+                with open(stored, 'w') as f:
+                    f.write(new)
+                written[real] = stored
+            if written[real]:
+                dst_dir = os.path.join(user, d)
+                os.makedirs(dst_dir, exist_ok=True)
+                os.symlink(os.path.relpath(written[real], dst_dir), os.path.join(dst_dir, n))
+                count += 1
+    with open(mark, 'w') as f:
+        f.write(stamp + '\n')
+    update_icon_cache(user)
+    return True, '%s: %d place icons recolored' % (name, count)
+
+
+def remove_overlays():
+    removed = []
+    if os.path.isdir(ICON_DATA):
+        for name in sorted(os.listdir(ICON_DATA)):
+            p = os.path.join(ICON_DATA, name)
+            if os.path.isdir(p) and os.path.exists(os.path.join(p, OVERLAY_MARK)):
+                shutil.rmtree(p)
+                removed.append(name)
+    return removed
+
+
+def overlays():
+    if not os.path.isdir(ICON_DATA):
+        return []
+    return sorted(n for n in os.listdir(ICON_DATA)
+                  if os.path.exists(os.path.join(ICON_DATA, n, OVERLAY_MARK)))
+
+
+# ===================================================================== main
+
+def main():
+    global QUIET
+    ap = argparse.ArgumentParser(
+        description='Recolor the current icon pack\'s folders to the Shopno accent.')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--off', action='store_true', help='remove the recolored folders and stay off')
+    g.add_argument('--status', action='store_true', help='show what is set')
+    g.add_argument('--auto', action='store_true', help='recolor unless turned off (quiet)')
+    ap.add_argument('--accent', metavar='HEX', help="use this color, e.g. '#c2410c'")
+    a = ap.parse_args()
+    QUIET = a.auto
+
+    if a.accent and not re.fullmatch(r'#?[0-9a-fA-F]{6}', a.accent):
+        sys.exit('shopno-icon-accent: --accent takes a color like #c2410c')
+
+    icon_theme = xfconf('-c', 'xsettings', '-p', '/Net/IconThemeName')
+    gtk_theme = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
+
+    if a.status:
+        accent = theme_accent(gtk_theme) if gtk_theme else None
+        print('Folder colors: %s' % ('off' if os.path.exists(OFF_MARK) else 'on'))
+        print('GTK theme: %s (%s)' % (gtk_theme or 'unknown',
+                                       'accent %s' % accent if accent else 'not a Shopno theme'))
+        print('Icon theme: %s' % (icon_theme or 'unknown'))
+        print('Recolored packs: %s' % (', '.join(overlays()) or 'none'))
+        return 0
+
+    if a.off:
+        removed = remove_overlays()
+        os.makedirs(os.path.dirname(OFF_MARK), exist_ok=True)
+        open(OFF_MARK, 'w').close()
+        if removed and icon_theme:
+            reload_icons(icon_theme)
+        say('off; %s' % ('removed recolored folders of ' + ', '.join(removed)
+                         if removed else 'nothing was recolored'))
+        return 0
+
+    if a.auto and os.path.exists(OFF_MARK):
+        return 0
+    if not a.auto and os.path.exists(OFF_MARK):
+        os.remove(OFF_MARK)
+
+    if icon_theme is None:
+        if a.auto:
+            return 0
+        sys.exit('shopno-icon-accent: no Xfce session found')
+    accent = ('#' + a.accent.lstrip('#').lower()) if a.accent else theme_accent(gtk_theme or '')
+    if accent is None:
+        if a.auto:
+            return 0
+        sys.exit('shopno-icon-accent: the GTK theme "%s" is not a Shopno theme; pick one '
+                 '(shopno-palette-switcher) or pass --accent' % gtk_theme)
+    hue = rgb_to_oklch(hex_to_rgb(accent))[2]
+
+    changed_any = False
+    failed = None
+    for name in icon_family(icon_theme) or [icon_theme]:
+        changed, msg = recolor_theme(name, hue)
+        if changed is None and name == icon_theme:
+            failed = msg               # printed once, below
+            continue
+        if changed:
+            changed_any = True
+        say(msg)
+    if changed_any:
+        reload_icons(icon_theme)
+    if failed:
+        print('shopno-icon-accent: %s' % failed, file=sys.stderr)
+        return 0 if a.auto else 1
+    say('folders follow %s (%s)' % (accent, gtk_theme if not a.accent else 'given color'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

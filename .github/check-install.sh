@@ -1,7 +1,8 @@
 #!/bin/bash
 # Checks installed shopno-desktop-look packages: the metapackage,
 # shopno-gtk-themes (the six themes), shopno-wallpapers and
-# shopno-theme-tools (shopno-palette-switcher), and nothing else.
+# shopno-theme-tools (shopno-palette-switcher, shopno-icon-accent), and
+# nothing else.
 set -euo pipefail
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -45,7 +46,8 @@ count() { local n=0 f; for f in "$@"; do [[ -e "$f" ]] && n=$((n + 1)); done; ec
 [[ $(count /usr/share/backgrounds/shopno-*.jpg) == 6 ]] || fail "not 6 wallpapers"
 # Nothing from the tools' own themes (install.sh --shopno)
 [[ $(count /usr/share/themes/Shopno*) == 0 ]] || fail "Shopno tool themes installed"
-# The only tool so far
+# The packaged tools, nothing else
 tools=(/usr/bin/shopno-*)
-[[ "${tools[*]}" == /usr/bin/shopno-palette-switcher ]] || fail "unexpected tools: ${tools[*]}"
+[[ "${tools[*]}" == "/usr/bin/shopno-icon-accent /usr/bin/shopno-palette-switcher" ]] \
+  || fail "unexpected tools: ${tools[*]}"
 echo "shopno-desktop-look: 4 packages, 6 themes (+6 HiDPI frames) and 6 wallpapers installed"

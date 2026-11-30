@@ -25,7 +25,7 @@ jobs:
 
       - name: Check the tools
         run: |
-          for f in tools/shopno-accent tools/shopno-shell-mode src/xfwm4/render.py src/gtk-2.0/recolor.py src/gtk/libadwaita.py \
+          for f in bin/shopno-icon-accent tools/shopno-accent tools/shopno-shell-mode src/xfwm4/render.py src/gtk-2.0/recolor.py src/gtk/libadwaita.py \
                    src/colors/make-palettes.py; do
             python3 -m py_compile "$f"
           done

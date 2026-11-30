@@ -43,13 +43,19 @@ They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
 Summary:        Tools for the ShopnoOS desktop look
 Requires:       shopno-gtk-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
+Requires:       python3
 Requires:       xfconf
 Requires:       xrandr
+Recommends:     gtk-update-icon-cache
 
 %description -n shopno-theme-tools
 shopno-palette-switcher switches Xfce to one of the Shopno palettes (Padma,
 Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
 frames (2x on scaled screens) and the matching wallpaper together.
+
+shopno-icon-accent recolors the current icon pack's folders (Qogir,
+Papirus, Adwaita, Breeze) to the theme's accent, in a per-user overlay;
+the palette switcher runs it after each switch unless it is turned off.
 
 %prep
 %autosetup
@@ -61,7 +67,7 @@ frames (2x on scaled screens) and the matching wallpaper together.
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
-install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher
+install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher bin/shopno-icon-accent
 
 %files
 %license COPYING
@@ -89,6 +95,7 @@ install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher
 %files -n shopno-theme-tools
 %license COPYING
 %{_bindir}/shopno-palette-switcher
+%{_bindir}/shopno-icon-accent
 
 %changelog
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1
