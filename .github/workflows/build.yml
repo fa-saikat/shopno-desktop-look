@@ -14,13 +14,14 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
 
     steps:
-      - uses: actions/checkout@v4
-
+      # git first, so the checkout is a repository and `git diff` works
       - name: Install dependencies
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            sassc python3 python3-cairo python3-gi gir1.2-gdkpixbuf-2.0
+            ca-certificates git sassc python3 python3-cairo python3-gi gir1.2-gdkpixbuf-2.0
+
+      - uses: actions/checkout@v4
 
       - name: Check the tools
         run: |
@@ -35,7 +36,6 @@ jobs:
       - name: Palettes are up to date and pass contrast
         run: |
           python3 src/colors/make-palettes.py
-          git config --global --add safe.directory "$PWD"
           git diff --exit-code src/colors/palettes
 
       - name: Install
