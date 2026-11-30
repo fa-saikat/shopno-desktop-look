@@ -104,7 +104,7 @@ shopno-shell-mode                        # show the current mode
 `shopno-gtk-theme` (Architecture: all) is the way ShopnoOS installs it:
 
 Packages are built in GitHub CI (`.github/workflows/packages.yml`) for
-Debian 13, Debian 12, Ubuntu 24.04 and Ubuntu 22.04, each test-installed,
+Debian 13 and Debian 12, each test-installed,
 on every pull request that touches the theme, tools or packaging. To
 release: bump the version in `packaging/debian/changelog`, open a pull
 request from `release/<version>`, and merge it into master; CI attaches the

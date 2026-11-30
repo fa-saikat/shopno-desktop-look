@@ -80,12 +80,6 @@ jobs:
           - distro: debian12
             label: Debian 12
             image: debian:bookworm
-          - distro: ubuntu24.04
-            label: Ubuntu 24.04
-            image: ubuntu:24.04
-          - distro: ubuntu22.04
-            label: Ubuntu 22.04
-            image: ubuntu:22.04
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
