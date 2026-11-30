@@ -36,6 +36,8 @@ jobs:
       - name: Palettes are up to date and pass contrast
         run: |
           python3 src/colors/make-palettes.py
+          # The checkout belongs to another uid than the container's root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git diff --exit-code src/colors/palettes
 
       - name: Install
