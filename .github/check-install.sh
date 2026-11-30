@@ -24,8 +24,17 @@ for theme in Padma Krishnachura Borsha; do
   done
 done
 
+# 2x window frames: window-manager-only themes, so no GTK directories
+for theme in Padma Krishnachura Borsha; do
+  for name in "$theme HiDPI" "$theme Dark HiDPI"; do
+    test -f "/usr/share/themes/$name/xfwm4/themerc" || { echo "missing: $name" >&2; exit 1; }
+    test ! -e "/usr/share/themes/$name/gtk-3.0"
+  done
+done
+
 test "$(ls -d /usr/share/themes/*/ | grep -cE '/(Padma|Krishnachura|Borsha)( Dark)?/$')" = 6
+test "$(ls -d /usr/share/themes/*/ | grep -cE '/(Padma|Krishnachura|Borsha)( Dark)? HiDPI/$')" = 6
 test "$(ls /usr/share/backgrounds/shopno-*.jpg | wc -l)" = 6
 ! ls /usr/share/themes | grep -qi shopno
 ! ls /usr/bin | grep -q '^shopno-'
-echo "shopno-desktop-look: 3 packages, 6 themes and 6 wallpapers installed"
+echo "shopno-desktop-look: 3 packages, 6 themes (+6 HiDPI frames) and 6 wallpapers installed"

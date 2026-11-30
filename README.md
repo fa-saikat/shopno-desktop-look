@@ -26,6 +26,11 @@ xfconf-query -c xsettings -p /Net/ThemeName -s "Padma Dark"
 xfconf-query -c xfwm4 -p /general/theme -s "Padma Dark"
 ```
 
+On 2x screens, pick the matching `HiDPI` theme in Settings › Window Manager
+(`Padma HiDPI`, `Padma Dark HiDPI`, ...): the same window frames at twice
+the size. An xfwm4 theme holds only one size, so these are window-manager
+themes only and don't appear in Appearance.
+
 ## Packages
 
 One source builds several packages, so each part can be installed alone:
@@ -33,7 +38,7 @@ One source builds several packages, so each part can be installed alone:
 | package | installs |
 |---|---|
 | `shopno-desktop-look` | metapackage: installs the two below |
-| `shopno-gtk-themes` | the six themes in `/usr/share/themes` |
+| `shopno-gtk-themes` | the six themes and their six `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
 
 Kvantum themes and the tools will be added as packages of their own (see
@@ -211,8 +216,6 @@ SASS builds.
   accent colors.
 - GTK 2, labwc (Wayland) decorations and the thumbnails still use Fluent's
   colors.
-- The window frames are 1x only. 2x xfwm4 themes are only built with
-  `--shopno` (`Shopno-xhdpi`, `Shopno-Dark-xhdpi`).
 - xfwm4 draws one compositor shadow, so windows get an approximation of
   elevation 2.
 - Qt apps need Kvantum with matching values.

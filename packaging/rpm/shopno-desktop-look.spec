@@ -61,6 +61,12 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %{_datadir}/themes/Krishnachura\ Dark
 %{_datadir}/themes/Borsha
 %{_datadir}/themes/Borsha\ Dark
+%{_datadir}/themes/Padma\ HiDPI
+%{_datadir}/themes/Padma\ Dark\ HiDPI
+%{_datadir}/themes/Krishnachura\ HiDPI
+%{_datadir}/themes/Krishnachura\ Dark\ HiDPI
+%{_datadir}/themes/Borsha\ HiDPI
+%{_datadir}/themes/Borsha\ Dark\ HiDPI
 
 %files -n shopno-wallpapers
 %license COPYING
