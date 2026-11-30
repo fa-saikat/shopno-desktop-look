@@ -15,7 +15,15 @@ override_dh_auto_install:
 	# The license is in /usr/share/doc/<package>/copyright.
 	rm -f $(THEMES)/usr/share/themes/*/COPYING
 	install -Dm644 -t $(WALLPAPERS)/usr/share/backgrounds src/wallpapers/*.jpg
-	install -Dm755 -t $(TOOLS)/usr/bin bin/shopno-palette-switcher bin/shopno-icon-accent
+	install -Dm755 -t $(TOOLS)/usr/bin bin/shopno-palette-switcher bin/shopno-icon-accent \
+		bin/shopno-ui-mode
+	install -Dm644 src/picom/picom-blur.conf $(TOOLS)/usr/share/shopno/picom.conf
+	install -Dm644 -t $(TOOLS)/usr/lib/systemd/user src/systemd/shopno-picom.service
+	install -Dm644 -t $(TOOLS)/etc/xdg/autostart src/autostart/shopno-picom.desktop
+
+# shopno-ui-mode enables shopno-picom.service per user, only for glass mode
+override_dh_installsystemduser:
+	dh_installsystemduser --no-enable
 
 override_dh_auto_clean:
 	rm -f src/_sass/*-temp.scss

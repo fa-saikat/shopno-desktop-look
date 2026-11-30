@@ -1,8 +1,8 @@
 #!/bin/bash
 # Checks installed shopno-desktop-look packages: the metapackage,
 # shopno-gtk-themes (the six themes), shopno-wallpapers and
-# shopno-theme-tools (shopno-palette-switcher, shopno-icon-accent), and
-# nothing else.
+# shopno-theme-tools (shopno-palette-switcher, shopno-icon-accent,
+# shopno-ui-mode), and nothing else.
 set -euo pipefail
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -48,6 +48,14 @@ count() { local n=0 f; for f in "$@"; do [[ -e "$f" ]] && n=$((n + 1)); done; ec
 [[ $(count /usr/share/themes/Shopno*) == 0 ]] || fail "Shopno tool themes installed"
 # The packaged tools, nothing else
 tools=(/usr/bin/shopno-*)
-[[ "${tools[*]}" == "/usr/bin/shopno-icon-accent /usr/bin/shopno-palette-switcher" ]] \
+[[ "${tools[*]}" == "/usr/bin/shopno-icon-accent /usr/bin/shopno-palette-switcher /usr/bin/shopno-ui-mode" ]] \
   || fail "unexpected tools: ${tools[*]}"
+# UI mode: picom config, user unit (not enabled for anyone), autostart fallback
+[[ -f /usr/share/shopno/picom.conf ]] || fail "no picom.conf"
+[[ -f /usr/lib/systemd/user/shopno-picom.service ]] || fail "no shopno-picom.service"
+[[ -f /etc/xdg/autostart/shopno-picom.desktop ]] || fail "no picom autostart entry"
+if compgen -G '/etc/systemd/user/*.wants/shopno-picom.service' > /dev/null; then
+  fail "shopno-picom.service enabled globally"
+fi
+command -v picom > /dev/null || fail "picom not installed"
 echo "shopno-desktop-look: 4 packages, 6 themes (+6 HiDPI frames) and 6 wallpapers installed"

@@ -1,0 +1,17 @@
+[Unit]
+Description=picom with blur for the Shopno glass UI mode
+Documentation=https://github.com/fa-saikat/shopno-desktop-look
+PartOf=graphical-session.target
+After=graphical-session.target
+# Written by shopno-ui-mode; the user may edit it
+ConditionPathExists=%E/shopno/picom.conf
+
+[Service]
+ExecStart=/usr/bin/picom --config %E/shopno/picom.conf
+ExecReload=/bin/kill -USR1 $MAINPID
+# The X server can hold the previous compositor's selection a moment
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

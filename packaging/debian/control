@@ -52,7 +52,9 @@ Architecture: all
 Depends:
  shopno-gtk-themes (= ${binary:Version}),
  shopno-wallpapers (= ${binary:Version}),
+ picom,
  python3,
+ systemd,
  x11-xserver-utils,
  xfconf,
  ${misc:Depends},
@@ -66,3 +68,7 @@ Description: Tools for the ShopnoOS desktop look
  shopno-icon-accent recolors the current icon pack's folders (Qogir,
  Papirus, Adwaita, Breeze) to the theme's accent, in a per-user overlay;
  the palette switcher runs it after each switch unless it is turned off.
+ .
+ shopno-ui-mode switches the panel, menus and notifications between solid
+ and glass (translucent, blurred by picom as a systemd user service), with
+ an optional taskbar in the palette's deep accent.

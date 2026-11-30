@@ -43,11 +43,14 @@ package_shopno-wallpapers() {
 }
 
 package_shopno-theme-tools() {
-  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette-switcher, shopno-icon-accent'
+  pkgdesc='Tools for the ShopnoOS desktop look: palette switcher, folder accent, UI mode'
   depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel"
-           'bash' 'python' 'xfconf' 'xorg-xrandr')
+           'bash' 'picom' 'python' 'systemd' 'xfconf' 'xorg-xrandr')
   optdepends=('gtk-update-icon-cache: faster icon lookups for recolored folders')
   install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette-switcher" \
-    "$pkgbase-$pkgver/bin/shopno-icon-accent"
+    "$pkgbase-$pkgver/bin/shopno-icon-accent" "$pkgbase-$pkgver/bin/shopno-ui-mode"
+  install -Dm644 "$pkgbase-$pkgver/src/picom/picom-blur.conf" "$pkgdir/usr/share/shopno/picom.conf"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$pkgbase-$pkgver/src/systemd/shopno-picom.service"
+  install -Dm644 -t "$pkgdir/etc/xdg/autostart" "$pkgbase-$pkgver/src/autostart/shopno-picom.desktop"
   install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }
