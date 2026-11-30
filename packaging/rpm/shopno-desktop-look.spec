@@ -11,6 +11,7 @@ BuildArch:      noarch
 BuildRequires:  python3
 BuildRequires:  python3-cairo
 BuildRequires:  sassc
+BuildRequires:  systemd-rpm-macros
 
 Requires:       shopno-gtk-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
@@ -43,7 +44,9 @@ They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
 Summary:        Tools for the ShopnoOS desktop look
 Requires:       shopno-gtk-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
+Requires:       picom
 Requires:       python3
+Requires:       systemd
 Requires:       xfconf
 Requires:       xrandr
 Recommends:     gtk-update-icon-cache
@@ -57,6 +60,10 @@ shopno-icon-accent recolors the current icon pack's folders (Qogir,
 Papirus, Adwaita, Breeze) to the theme's accent, in a per-user overlay;
 the palette switcher runs it after each switch unless it is turned off.
 
+shopno-ui-mode switches the panel, menus and notifications between solid
+and glass (translucent, blurred by picom as a systemd user service), with
+an optional taskbar in the palette's deep accent.
+
 %prep
 %autosetup
 
@@ -67,7 +74,11 @@ the palette switcher runs it after each switch unless it is turned off.
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
-install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher bin/shopno-icon-accent
+install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher bin/shopno-icon-accent \
+  bin/shopno-ui-mode
+install -Dm644 src/picom/picom-blur.conf %{buildroot}%{_datadir}/shopno/picom.conf
+install -Dm644 -t %{buildroot}%{_userunitdir} src/systemd/shopno-picom.service
+install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/autostart src/autostart/shopno-picom.desktop
 
 %files
 %license COPYING
@@ -96,6 +107,11 @@ install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher bin/shopno-
 %license COPYING
 %{_bindir}/shopno-palette-switcher
 %{_bindir}/shopno-icon-accent
+%{_bindir}/shopno-ui-mode
+%dir %{_datadir}/shopno
+%{_datadir}/shopno/picom.conf
+%{_userunitdir}/shopno-picom.service
+%config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-picom.desktop
 
 %changelog
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1

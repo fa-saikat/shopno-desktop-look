@@ -123,6 +123,9 @@ jobs:
           apt-get install -y --no-install-recommends papirus-icon-theme
           dbus-run-session .github/test-icon-accent.sh
 
+      - name: Test shopno-ui-mode
+        run: dbus-run-session .github/test-ui-mode.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: deb-${{ matrix.distro }}
@@ -168,6 +171,9 @@ jobs:
         run: |
           dnf install -y papirus-icon-theme
           dbus-run-session .github/test-icon-accent.sh
+
+      - name: Test shopno-ui-mode
+        run: dbus-run-session .github/test-ui-mode.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -220,6 +226,9 @@ jobs:
         run: |
           pacman -S --noconfirm --needed papirus-icon-theme
           dbus-run-session .github/test-icon-accent.sh
+
+      - name: Test shopno-ui-mode
+        run: dbus-run-session .github/test-ui-mode.sh
 
       - uses: actions/upload-artifact@v4
         with:

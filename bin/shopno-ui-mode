@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""shopno-ui-mode: solid or glass panel, menus and notifications.
+
+    shopno-ui-mode                          show the current mode
+    shopno-ui-mode solid                    opaque shell; xfwm4 draws shadows (default)
+    shopno-ui-mode glass                    translucent shell, blurred by picom
+    shopno-ui-mode MODE --accent-taskbar    the taskbar in the palette's deep accent
+    shopno-ui-mode MODE --plain-taskbar     the taskbar in the shell color (default)
+    shopno-ui-mode MODE --no-compositor     colors only; leave the compositor alone
+    shopno-ui-mode glass --reset-picom      restore the shipped picom.conf
+
+Shopno Design System, shell modes:
+- solid: the shell (panel, Whisker menu, panel popups, notifications) uses
+  bg-shell; xfwm4's compositor draws the shadows; nothing is blurred.
+- glass: xfwm4's compositor is off and picom runs as the systemd user
+  service shopno-picom.service with ~/.config/shopno/picom.conf, which
+  blurs only shell windows; the shell uses bg-shell-glass. App content is
+  always opaque.
+- accent taskbar (either mode): the taskbar takes the palette's
+  accent-taskbar color with white text.
+
+The colors are four named colors in each Shopno theme's gtk-3.0/shell.css.
+Running apps (the panel, notifications) only re-read theme files, so for the
+six themes in /usr/share/themes this builds per-user copies in
+~/.local/share/themes: symlinks to the installed theme, except shell.css.
+GTK uses them first, and toggling the theme name reloads them at once. They
+are rebuilt on every run (package updates flow through the symlinks) and
+removed again for the default (solid, plain taskbar). A Shopno theme you
+installed into ~/.local/share/themes yourself gets its shell.css rewritten
+in place instead.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser('~')
+CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME') or os.path.join(HOME, '.config')
+DATA_DIRS = [d for d in (os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share').split(':') if d]
+DATA_HOME = os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share')
+USER_THEMES = os.path.join(DATA_HOME, 'themes')
+THEMES = ['Padma', 'Padma Dark', 'Krishnachura', 'Krishnachura Dark', 'Borsha', 'Borsha Dark']
+OVERLAY_MARK = '.shopno-ui-mode'
+STATE_DIR = os.path.join(CONFIG_HOME, 'shopno')
+STATE = os.path.join(STATE_DIR, 'ui-mode.json')
+PICOM_CONF = os.path.join(STATE_DIR, 'picom.conf')
+SERVICE = 'shopno-picom.service'
+GLASS_TASKBAR_ALPHA = 0.78
+
+
+def die(msg):
+    sys.exit('shopno-ui-mode: ' + msg)
+
+
+def xfconf(*args):
+    try:
+        r = subprocess.run(['xfconf-query'] + list(args), capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def xfconf_set(channel, prop, type_, value):
+    if xfconf('-c', channel, '-p', prop, '-s', value) is None:
+        xfconf('-c', channel, '-p', prop, '-n', '-t', type_, '-s', value)
+
+
+def systemctl(*args):
+    try:
+        r = subprocess.run(['systemctl', '--user'] + list(args), capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return r
+
+
+# ================================================================== colors
+
+def mode_css(mode, accent_taskbar, picom):
+    glass = mode == 'glass'
+    shell = '@shopno_bg_shell_glass' if glass else '@shopno_bg_shell'
+    if accent_taskbar:
+        taskbar = ('alpha(@shopno_accent_taskbar, %.2f)' % GLASS_TASKBAR_ALPHA
+                   if glass else '@shopno_accent_taskbar')
+        on_taskbar = indicator = '@shopno_on_accent_taskbar'
+    else:
+        taskbar, on_taskbar, indicator = shell, '@shopno_ink', '@shopno_accent'
+    css = ('/* Shopno UI mode: %s, %s taskbar. Written by shopno-ui-mode; it is\n'
+           ' * rewritten on every mode change. */\n'
+           '@define-color shopno_shell %s;\n'
+           '@define-color shopno_taskbar %s;\n'
+           '@define-color shopno_on_taskbar %s;\n'
+           '@define-color shopno_taskbar_indicator %s;\n'
+           % (mode, 'accent' if accent_taskbar else 'plain', shell, taskbar, on_taskbar, indicator))
+    if picom:
+        # GTK popups reserve a transparent margin for their CSS shadow, and
+        # picom shades and blurs the whole window, margin included. picom
+        # draws the shadow instead.
+        css += ('\n/* picom draws popup shadows: no transparent shadow margin */\n'
+                'window.csd.popup decoration { box-shadow: 0 0 0 1px @shopno_line; }\n')
+    return css
+
+
+def system_theme(name):
+    """The installed theme directory (not under ~/.local/share/themes)."""
+    for d in DATA_DIRS:
+        p = os.path.join(d, 'themes', name)
+        if os.path.isfile(os.path.join(p, 'gtk-3.0', 'shell.css')):
+            return p
+    return None
+
+
+def build_overlay(user, system, css):
+    """~/.local/share/themes/<name>: symlinks to `system`, own shell.css."""
+    if os.path.isdir(user):
+        shutil.rmtree(user)
+    os.makedirs(os.path.join(user, 'gtk-3.0'))
+    for entry in os.listdir(system):
+        if entry != 'gtk-3.0':
+            os.symlink(os.path.join(system, entry), os.path.join(user, entry))
+    gtk3 = os.path.join(system, 'gtk-3.0')
+    for entry in os.listdir(gtk3):
+        if entry != 'shell.css':
+            os.symlink(os.path.join(gtk3, entry), os.path.join(user, 'gtk-3.0', entry))
+    with open(os.path.join(user, 'gtk-3.0', 'shell.css'), 'w') as f:
+        f.write(css)
+    with open(os.path.join(user, OVERLAY_MARK), 'w') as f:
+        f.write('Built by shopno-ui-mode from %s; removed with `shopno-ui-mode solid '
+                '--plain-taskbar`.\n' % system)
+
+
+def apply_colors(css):
+    """Give every Shopno theme this shell.css; css None restores the default.
+    Returns the theme names changed."""
+    changed = []
+    for name in THEMES:
+        user = os.path.join(USER_THEMES, name)
+        ours = os.path.exists(os.path.join(user, OVERLAY_MARK))
+        system = system_theme(name)
+        if os.path.isdir(user) and not ours:
+            # The user's own install (install.sh): rewrite its shell.css
+            shell = os.path.join(user, 'gtk-3.0', 'shell.css')
+            if os.path.isfile(shell) and not os.path.islink(shell):
+                with open(shell, 'w') as f:
+                    f.write(css if css is not None else mode_css('solid', False, False))
+                changed.append(name)
+            continue
+        if css is None:
+            if ours:
+                shutil.rmtree(user)
+                changed.append(name)
+        elif system:
+            build_overlay(user, system, css)
+            changed.append(name)
+    return changed
+
+
+def reload_gtk(changed):
+    """Toggling the theme name makes running apps re-read its files."""
+    theme = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
+    if theme and theme in changed:
+        xfconf('-c', 'xsettings', '-p', '/Net/ThemeName', '-s', 'Adwaita')
+        time.sleep(0.4)
+        xfconf('-c', 'xsettings', '-p', '/Net/ThemeName', '-s', theme)
+
+
+# ================================================================ compositor
+
+def same_display(pid):
+    want = os.environ.get('DISPLAY', '')
+    try:
+        with open('/proc/%s/environ' % pid, 'rb') as f:
+            env = dict(e.split(b'=', 1) for e in f.read().split(b'\0') if b'=' in e)
+    except OSError:
+        return False
+    return env.get(b'DISPLAY', b'').decode(errors='replace') == want
+
+
+def other_picoms():
+    """picom processes on this display that aren't ours."""
+    out = []
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit():
+            continue
+        try:
+            with open('/proc/%s/cmdline' % pid, 'rb') as f:
+                cmd = [c.decode(errors='replace') for c in f.read().split(b'\0') if c]
+        except OSError:
+            continue
+        if cmd and os.path.basename(cmd[0]) == 'picom' and PICOM_CONF not in cmd \
+                and same_display(pid):
+            out.append(int(pid))
+    return out
+
+
+def shipped_picom_conf():
+    for d in DATA_DIRS:
+        p = os.path.join(d, 'shopno', 'picom.conf')
+        if os.path.isfile(p):
+            return p
+    here = os.path.dirname(os.path.realpath(__file__))
+    p = os.path.join(here, '..', 'src', 'picom', 'picom-blur.conf')
+    return p if os.path.isfile(p) else None
+
+
+def ensure_picom_conf(reset):
+    if os.path.isfile(PICOM_CONF) and not reset:
+        return False                   # the user's file: keep their edits
+    src = shipped_picom_conf()
+    if src is None:
+        die('the shipped picom.conf is missing (reinstall shopno-theme-tools)')
+    os.makedirs(STATE_DIR, exist_ok=True)
+    shutil.copyfile(src, PICOM_CONF)
+    return True
+
+
+def service_active():
+    r = systemctl('is-active', '--quiet', SERVICE)
+    return r is not None and r.returncode == 0
+
+
+def start_glass(reset):
+    if not shutil.which('picom'):
+        die('picom is not installed')
+    if systemctl('--version') is None or systemctl('show-environment').returncode != 0:
+        die('no systemd user session; use --no-compositor and start picom yourself')
+    others = other_picoms()
+    if others:
+        die('another picom is running (pid %s); stop it first, or keep it and use '
+            '--no-compositor' % ', '.join(map(str, others)))
+    changed = ensure_picom_conf(reset)
+    if service_active():
+        if changed:
+            systemctl('reload', SERVICE)
+        systemctl('enable', SERVICE)
+        return
+    xfconf_set('xfwm4', '/general/use_compositing', 'bool', 'false')
+    time.sleep(0.8)                    # let xfwm4 release the compositor selection
+    systemctl('import-environment', 'DISPLAY', 'XAUTHORITY')
+    systemctl('enable', SERVICE)
+    systemctl('start', SERVICE)
+    for _ in range(10):                # Restart=on-failure covers a busy selection
+        time.sleep(0.5)
+        if service_active():
+            return
+    log = systemctl('status', '--no-pager', '--lines', '5', SERVICE)
+    die('picom did not start:\n' + (log.stdout if log else ''))
+
+
+def stop_glass():
+    if systemctl('--version') is not None:
+        systemctl('disable', '--now', SERVICE)
+        time.sleep(0.3)
+    xfconf_set('xfwm4', '/general/use_compositing', 'bool', 'true')
+
+
+# ===================================================================== state
+
+def read_state():
+    try:
+        with open(STATE) as f:
+            s = json.load(f)
+            return {'mode': s.get('mode', 'solid'), 'accent_taskbar': bool(s.get('accent_taskbar'))}
+    except (OSError, ValueError):
+        return {'mode': 'solid', 'accent_taskbar': False}
+
+
+def is_shopno_theme(name):
+    """The first theme directory GTK would use for `name` defines shopno_accent."""
+    data_home = os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share')
+    for base in [os.path.join(data_home, 'themes'), os.path.join(HOME, '.themes')] + \
+            [os.path.join(d, 'themes') for d in DATA_DIRS]:
+        colors = os.path.join(base, name, 'gtk-3.0', 'colors.css')
+        if os.path.isdir(os.path.join(base, name, 'gtk-3.0')):
+            try:
+                with open(colors) as f:
+                    return '@define-color shopno_accent' in f.read()
+            except OSError:
+                return False
+    return False
+
+
+def panel_warnings():
+    props = (xfconf('-c', 'xfce4-panel', '-l') or '').split()
+    notes = []
+    own = [p.split('/')[2] for p in props if p.endswith('/background-style')
+           and xfconf('-c', 'xfce4-panel', '-p', p) not in (None, '0')]
+    if own:
+        notes.append('%s use their own background (Panel preferences > Appearance); set '
+                     'Background style to "None (use system style)" to follow the theme.'
+                     % ', '.join(own))
+    if '/panels/dark-mode' in props and xfconf('-c', 'xfce4-panel', '-p', '/panels/dark-mode') == 'true':
+        notes.append('the panel has "Dark mode" on (Panel preferences > Display), so it '
+                     'always uses the dark colors; turn it off to follow light/dark.')
+    return notes
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Switch the Shopno shell between solid and glass.')
+    ap.add_argument('mode', nargs='?', choices=('solid', 'glass'))
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--accent-taskbar', action='store_true', help="taskbar in the palette's deep accent")
+    g.add_argument('--plain-taskbar', action='store_true', help='taskbar in the shell color (default)')
+    ap.add_argument('--no-compositor', action='store_true',
+                    help="only change the colors; don't touch xfwm4's compositor or picom")
+    ap.add_argument('--reset-picom', action='store_true',
+                    help='replace ~/.config/shopno/picom.conf with the shipped one')
+    a = ap.parse_args()
+
+    state = read_state()
+    if a.mode is None and not (a.accent_taskbar or a.plain_taskbar or a.reset_picom):
+        print('UI mode: %s, %s taskbar' % (state['mode'], 'accent' if state['accent_taskbar'] else 'plain'))
+        print('Compositor: %s' % ('picom (%s)' % SERVICE if service_active() else
+                                  'xfwm4' if xfconf('-c', 'xfwm4', '-p', '/general/use_compositing') == 'true'
+                                  else 'other or none'))
+        return 0
+
+    if xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') is None:
+        die('no Xfce session found')
+    mode = a.mode or state['mode']
+    accent = True if a.accent_taskbar else False if a.plain_taskbar else state['accent_taskbar']
+    if a.reset_picom and mode != 'glass':
+        die('--reset-picom is for glass mode')
+
+    if not a.no_compositor:
+        if mode == 'glass':
+            start_glass(a.reset_picom)
+        else:
+            stop_glass()
+    picom = mode == 'glass'
+
+    if mode == 'solid' and not accent:
+        changed = apply_colors(None)
+    else:
+        changed = apply_colors(mode_css(mode, accent, picom))
+        if not changed:
+            print('Note: no Shopno theme installed (shopno-gtk-themes); only the '
+                  'compositor changed.')
+
+    # Notifications: translucency comes from the CSS, never from notifyd's
+    # whole-window opacity.
+    xfconf_set('xfce4-notifyd', '/initial-opacity', 'double', '1.0')
+    reload_gtk(changed)
+
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(STATE, 'w') as f:
+        json.dump({'mode': mode, 'accent_taskbar': accent}, f, indent=2)
+    print('UI mode: %s, %s taskbar%s.' % (mode, 'accent' if accent else 'plain',
+                                          ' (colors only)' if a.no_compositor else ''))
+    theme = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') or ''
+    if not is_shopno_theme(theme):
+        print('Note: the GTK theme "%s" is not a Shopno theme; the colors apply once one is '
+              'selected (shopno-palette-switcher).' % theme)
+    for note in panel_warnings():
+        print('Note: ' + note)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

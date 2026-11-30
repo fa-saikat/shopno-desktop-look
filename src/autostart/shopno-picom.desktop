@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Shopno glass UI mode
+Comment=Start picom for the glass UI mode in sessions that don't start graphical-session.target
+Exec=sh -c 'systemctl --user is-enabled --quiet shopno-picom.service && systemctl --user import-environment DISPLAY XAUTHORITY && systemctl --user start shopno-picom.service'
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
