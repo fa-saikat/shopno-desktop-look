@@ -31,6 +31,15 @@ On 2x screens, pick the matching `HiDPI` theme in Settings › Window Manager
 the size. An xfwm4 theme holds only one size, so these are window-manager
 themes only and don't appear in Appearance.
 
+The Xfce panel follows the theme only with two of its own settings
+(Panel preferences):
+
+- Appearance › Background style: "None (use system style)". Any other style
+  paints the panel in its own color.
+- Display › Dark mode: off to follow light and dark. Xfce 4.20's default
+  panel has it on, which gives the panel the theme's dark colors (Padma's
+  dark shell under Padma) even with a light theme.
+
 ## Packages
 
 One source builds several packages, so each part can be installed alone:
@@ -168,8 +177,8 @@ shopno-shell-mode                        # show the current mode
   popup menus. Otherwise GTK reserves a transparent margin for that shadow,
   and picom shades and blurs the whole margin as a box around the menu.
   picom draws the menu's shadow instead.
-- The panel follows the theme only with Background style "None (use system
-  style)" and Dark mode off; `shopno-shell-mode` says so if not.
+- The panel follows the shell colors only with the panel settings under
+  Themes; `shopno-shell-mode` says so if not.
 - The Shopno applets (menu, quick settings, calendar) should draw their
   window background with `@shopno_shell` and use an RGBA visual.
 
