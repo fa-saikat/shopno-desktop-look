@@ -103,10 +103,13 @@ shopno-shell-mode                        # show the current mode
 
 `shopno-gtk-theme` (Architecture: all) is the way ShopnoOS installs it:
 
-```sh
-release/make-deb.sh          # builds release/shopno-gtk-theme_<version>_all.deb
-sudo apt install ./release/shopno-gtk-theme_*_all.deb
-```
+Packages are built in GitHub CI (`.github/workflows/packages.yml`) for
+Debian 13, Debian 12, Ubuntu 24.04 and Ubuntu 22.04, each test-installed,
+on every pull request that touches the theme, tools or packaging. To
+release: bump the version in `packaging/debian/changelog`, open a pull
+request from `release/<version>`, and merge it into master; CI attaches the
+packages to a draft release `v<version>`, and publishing the draft creates
+the tag. For a local build: `release/make-deb.sh`.
 
 It installs:
 
@@ -125,8 +128,7 @@ overlays in `~/.local/share/themes`, so the system theme stays untouched.
 The package doesn't change any settings: the theme names, the button layout
 (`|HMC`) and the icon pack belong in the distribution's skel/xfconf
 defaults. The packaging lives in `packaging/debian` (copied to `debian/` at
-build time); CI builds and test-installs it on Debian 13 and drafts a
-release on `v*` tags. Version: `packaging/debian/changelog`.
+build time).
 
 ## Install from source
 

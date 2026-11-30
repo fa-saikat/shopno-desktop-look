@@ -1,35 +1,97 @@
 name: Packages
 
-# Builds and test-installs the .deb. On a version tag, also attaches it to
-# a draft GitHub release, to be checked and published by hand.
+# Builds and test-installs the packages. When a release/x.y.z pull request
+# is merged into master, also attaches them to a draft GitHub release, to be
+# tested and published by hand. Publishing creates the vx.y.z tag.
 
 on:
-  push:
-    tags: ['v*']
   pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - 'packaging/**'
+      - '.github/workflows/packages.yml'
+      - 'install.sh'
+      - 'src/**'
+      - 'tools/**'
   workflow_dispatch:
 
 env:
   NAME: shopno-gtk-theme
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  deb:
-    name: Debian 13 (.deb)
+  version:
+    name: Check version
+    # Of closed pull requests, only a merged release branch needs anything
+    if: >-
+      github.event.action != 'closed' ||
+      (github.event.pull_request.merged &&
+       github.event.pull_request.base.ref == 'master' &&
+       startsWith(github.event.pull_request.head.ref, 'release/'))
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A merged pull request's own ref is gone; build what landed on master
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
+
+      - id: version
+        name: Read version
+        run: |
+          # The version lives in the Debian changelog (no other build system)
+          version=$(sed -n "1s/^$NAME (\([^-]*\)-.*/\1/p" packaging/debian/changelog)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          # A release branch must be named after the version it releases
+          branch=$HEAD_REF
+          if [ "${branch#release/}" != "$branch" ]; then
+            if [ "$branch" != "release/$version" ]; then
+              echo "::error::Branch $branch does not match version $version in packaging/debian/changelog"
+              exit 1
+            fi
+            if [ "$MERGED" = true ]; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          MERGED: ${{ github.event.pull_request.merged }}
+
+  deb:
+    # Architecture: all, so one build per distribution is enough
+    name: ${{ matrix.label }} (.deb)
+    needs: version
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian13
+            label: Debian 13
+            image: debian:trixie
+          - distro: debian12
+            label: Debian 12
+            image: debian:bookworm
+          - distro: ubuntu24.04
+            label: Ubuntu 24.04
+            image: ubuntu:24.04
+          - distro: ubuntu22.04
+            label: Ubuntu 22.04
+            image: ubuntu:22.04
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check version
-        if: github.ref_type == 'tag'
-        run: |
-          version=$(sed -n "1s/^$NAME (\([^-]*\)-.*/\1/p" packaging/debian/changelog)
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in packaging/debian/changelog"
-            exit 1
-          fi
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
 
       - name: Install build dependencies
         run: |
@@ -40,6 +102,9 @@ jobs:
 
       - name: Build
         run: |
+          # One package per release, so the version says which one it is for
+          version=${{ needs.version.outputs.version }}
+          sed -i "1s/($version-\([0-9]*\))/($version-\1~${{ matrix.distro }})/" debian/changelog
           dpkg-buildpackage -b -us -uc
           mkdir out
           mv ../*.deb out/
@@ -48,36 +113,73 @@ jobs:
       - name: Test install
         run: |
           apt-get install -y ./out/${NAME}_*.deb
-          test -f /usr/share/themes/Shopno/gtk-3.0/gtk.css
-          test -f /usr/share/themes/Shopno-Dark/xfwm4/themerc
-          test -f /usr/share/themes/Shopno-xhdpi/xfwm4/themerc
+          for theme in Shopno Shopno-Dark; do
+            test -f /usr/share/themes/$theme/gtk-3.0/gtk.css
+            test -f /usr/share/themes/$theme/gtk-3.0/shell.css
+            test -f /usr/share/themes/$theme/gtk-4.0/gtk.css
+            test -f /usr/share/themes/$theme/xfwm4/themerc
+            test -f /usr/share/themes/$theme-xhdpi/xfwm4/themerc
+          done
           test -x /usr/bin/shopno-accent
+          test -x /usr/bin/shopno-palette
+          test -x /usr/bin/shopno-shell-mode
           test -f /usr/share/shopno/picom/picom-blur.conf
-          shopno-accent --dry-run --image /usr/share/backgrounds/shopno/shopno-padma-light.jpg
+          test -f /usr/share/shopno/picom/picom-solid.conf
+          test -f /etc/xdg/autostart/shopno-accent.desktop
+          test "$(ls /usr/share/backgrounds/shopno/*.jpg | wc -l)" = 6
+          # Extraction and frame rendering work with the installed dependencies
+          shopno-accent --dry-run --extract --image /usr/share/backgrounds/shopno/shopno-borsha-light.jpg
+          python3 /usr/share/shopno/xfwm4-render.py \
+            /usr/share/themes/Shopno/gtk-3.0/colors.css /tmp/xfwm4 --scale 2
+          test -f /tmp/xfwm4/themerc
+          shopno-shell-mode --help > /dev/null
 
       - uses: actions/upload-artifact@v4
         with:
-          name: deb
+          name: deb-${{ matrix.distro }}
           path: out/${{ env.NAME }}_*.deb
 
   release:
     name: Draft release
-    if: github.ref_type == 'tag'
-    needs: deb
+    if: needs.version.outputs.release == 'true'
+    needs: [version, deb]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: deb
           path: dist
+          merge-multiple: true
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum *.deb > SHA256SUMS
+        run: |
+          # GitHub replaces "~" in uploaded file names with ".", so rename
+          # first to keep SHA256SUMS matching the downloads
+          shopt -s nullglob
+          for file in *~*; do
+            mv "$file" "${file//\~/.}"
+          done
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
 
+      - name: Check the release is new
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::A release for v$VERSION already exists"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+
+      # The tag is created when the draft is published
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.event.pull_request.merge_commit_sha }}
+          name: Shopno GTK Theme ${{ needs.version.outputs.version }}
+          generate_release_notes: true
           files: dist/*
