@@ -143,11 +143,14 @@ EOF
     mkdir -p "$THEME_DIR/$gtk/assets"
     cp -r "$SRC_DIR/gtk/scalable" "$THEME_DIR/$gtk/assets"
   done
+  # libadwaita ignores GTK themes; this file maps its colors to the palette.
+  # Opt-in per user: link it as ~/.config/gtk-4.0/gtk.css.
+  python3 "$SRC_DIR/gtk/libadwaita.py" "$colors_dir/colors.css" "$colors_dir/colors-dark.css" \
+    "${ELSE_DARK:+dark}${ELSE_LIGHT:+light}" "$THEME_DIR/gtk-4.0/libadwaita.css"
+
   # Shell surfaces: solid (tools/shopno-shell-mode rewrites it in Shopno)
   cp -r "$SRC_DIR/colors/shell.css" "$THEME_DIR/gtk-3.0"
 
-  # GTK 4 still draws some widgets from PNG assets (not yet tokenized)
-  cp -r "$SRC_DIR/gtk/assets/"*.png "$THEME_DIR/gtk-4.0/assets"
   cp -r "$SRC_DIR/gtk/thumbnail${ELSE_DARK:-}.png" "$THEME_DIR/gtk-3.0/thumbnail.png"
 
   # xfwm4 and GTK 2 colors come from the variant's colors file.

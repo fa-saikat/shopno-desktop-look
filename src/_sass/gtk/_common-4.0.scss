@@ -3503,11 +3503,18 @@ checkbutton.selection-mode {
     }
   }
 
-  @each $s, $as in ('', '-unchecked'),
-  (':checked', '-checked') {
-    check#{$s} {
-      -gtk-icon-source: -gtk-scaled(url("assets/selectionmode-checkbox#{$as}#{$asset-suffix}.png"),
-        url("assets/selectionmode-checkbox#{$as}#{$asset-suffix}@2.png"));
+  // Recolored symbolic icons, as in GTK 3 (no PNGs in Fluent's colors).
+  check {
+    color: $text-on-media;
+    -gtk-icon-source: -gtk-recolor(url("assets/scalable/checkbox-unchecked-symbolic.svg"));
+
+    &:checked {
+      color: $primary;
+      -gtk-icon-source: -gtk-recolor(url("assets/scalable/checkbox-checked-symbolic.svg"));
+      background-image: image($on-primary);
+      background-size: 12px 12px;
+      background-position: center center;
+      background-repeat: no-repeat;
     }
   }
 }
@@ -3711,7 +3718,7 @@ scale {
   $trough_size: 2px;
   $finetune_trough_size: 4px;
 
-  $slider_size: 26px;
+  $slider_size: 20px;
 
   $slider_margin: -($slider_size - $trough_size) / 2;
   $finetune_slider_margin: -($slider_size - $finetune_trough_size) / 2;
@@ -3763,30 +3770,31 @@ scale {
     }
   }
 
+  // Drawn in CSS like GTK 3: a field-colored knob with an accent dot.
   > trough > slider {
     min-height: $slider_size;
     min-width: $slider_size;
     margin: $slider_margin;
-    box-shadow: none;
     outline: none;
-    border: none;
-    background-color: transparent;
     transition: background-image $duration $ease-out;
-    border-radius: 50%;
-    color: $primary;
-    background-repeat: no-repeat;
-    background-size: auto;
-    background-position: center;
+    border-radius: $circular-radius;
+    border: 1px solid $border;
+    background-color: $base;
+    background-image: radial-gradient(circle, $primary 4px, transparent 5px);
+    box-shadow: $elevation-1;
 
-    @each $s, $as in ('', ''),
-    (':hover', '-hover'),
-    (':active', '-active'),
-    (':disabled', '-disabled') {
-      &#{$s} {
-        $_url: 'assets/scale-slider#{$as}#{$asset-suffix}';
+    &:hover {
+      background-image: radial-gradient(circle, $primary-hover 5px, transparent 6px);
+    }
 
-        background-image: -gtk-scaled(url('#{$_url}.png'), url('#{$_url}@2.png'));
-      }
+    &:active {
+      background-image: radial-gradient(circle, $primary-hover 3px, transparent 4px);
+    }
+
+    &:disabled {
+      box-shadow: none;
+      background-color: $base-alt;
+      background-image: radial-gradient(circle, $text-disabled 4px, transparent 5px);
     }
   }
 
@@ -3851,41 +3859,6 @@ scale {
     indicator {
       min-height: 1px;
       min-width: $_marks_length;
-    }
-  }
-
-  // *WARNING* scale with marks madness following
-
-  @each $dir_class, $dir_infix in ('horizontal', 'horz'),
-  ('vertical', 'vert') {
-
-    @each $marks_infix, $marks_class in ('marks-before', 'marks-before:not(.marks-after)'),
-    ('marks-after', 'marks-after:not(.marks-before)') {
-      &.#{$dir_class}.#{$marks_class} {
-        slider {
-          transform: none;
-          min-height: 38px;
-          min-width: 38px;
-          margin: -18px;
-          border-radius: 50%;
-          background-color: transparent;
-
-          @each $state, $state_infix in ('', ''),
-          (':disabled', '-disabled') {
-            &#{$state} {
-              $_scale_asset: 'assets/scale-#{$dir_infix}-#{$marks_infix}-slider#{$state_infix}#{$asset-suffix}';
-
-              background-image: -gtk-scaled(url('#{$_scale_asset}.png'), url('#{$_scale_asset}@2.png'));
-            }
-          }
-
-          &:active {
-            $_scale_asset: 'assets/scale-#{$dir_infix}-#{$marks_infix}-slider#{$asset-suffix}';
-
-            background-image: -gtk-scaled(url('#{$_scale_asset}.png'), url('#{$_scale_asset}@2.png'));
-          }
-        }
-      }
     }
   }
 
