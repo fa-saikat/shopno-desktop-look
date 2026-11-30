@@ -99,7 +99,36 @@ shopno-shell-mode                        # show the current mode
 - `sassc` and `python3-cairo` (build only)
 - `gtk2-engines-murrine` (GTK 2 apps only)
 
-## Install
+## Debian package
+
+`shopno-gtk-theme` (Architecture: all) is the way ShopnoOS installs it:
+
+```sh
+release/make-deb.sh          # builds release/shopno-gtk-theme_<version>_all.deb
+sudo apt install ./release/shopno-gtk-theme_*_all.deb
+```
+
+It installs:
+
+| path | what |
+|---|---|
+| `/usr/share/themes/Shopno{,-Dark}{,-xhdpi}` | GTK 2/3/4, xfwm4 (1x and 2x), labwc, palettes |
+| `/usr/bin/shopno-accent`, `shopno-palette`, `shopno-shell-mode` | the tools |
+| `/usr/share/shopno/xfwm4-render.py` | xfwm4 frames for extracted colors |
+| `/usr/share/shopno/picom/picom-{blur,solid}.conf` | shell mode configs |
+| `/usr/share/backgrounds/shopno/` | the six wallpapers |
+| `/etc/xdg/autostart/shopno-accent.desktop` | `shopno-accent --watch` at Xfce login |
+
+The watcher does nothing while the GTK theme isn't Shopno, and applies the
+current wallpaper when a Shopno theme is picked. Per-user colors go into
+overlays in `~/.local/share/themes`, so the system theme stays untouched.
+The package doesn't change any settings: the theme names, the button layout
+(`|HMC`) and the icon pack belong in the distribution's skel/xfconf
+defaults. The packaging lives in `packaging/debian` (copied to `debian/` at
+build time); CI builds and test-installs it on Debian 13 and drafts a
+release on `v*` tags. Version: `packaging/debian/changelog`.
+
+## Install from source
 
 ```sh
 ./install.sh                 # both variants into ~/.themes or ~/.local/share/themes

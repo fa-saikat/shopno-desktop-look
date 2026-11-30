@@ -3,3 +3,5 @@ build/
 release/*.tar.xz
 shopno-wallpapers.zip
 __pycache__/
+release/*.deb
+/debian/

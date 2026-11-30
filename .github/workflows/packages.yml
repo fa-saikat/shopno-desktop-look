@@ -1,0 +1,83 @@
+name: Packages
+
+# Builds and test-installs the .deb. On a version tag, also attaches it to
+# a draft GitHub release, to be checked and published by hand.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  NAME: shopno-gtk-theme
+
+jobs:
+  deb:
+    name: Debian 13 (.deb)
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n "1s/^$NAME (\([^-]*\)-.*/\1/p" packaging/debian/changelog)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in packaging/debian/changelog"
+            exit 1
+          fi
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential devscripts equivs
+          cp -r packaging/debian debian
+          mk-build-deps --install --remove --tool 'apt-get -y --no-install-recommends' debian/control
+
+      - name: Build
+        run: |
+          dpkg-buildpackage -b -us -uc
+          mkdir out
+          mv ../*.deb out/
+          ls -l out
+
+      - name: Test install
+        run: |
+          apt-get install -y ./out/${NAME}_*.deb
+          test -f /usr/share/themes/Shopno/gtk-3.0/gtk.css
+          test -f /usr/share/themes/Shopno-Dark/xfwm4/themerc
+          test -f /usr/share/themes/Shopno-xhdpi/xfwm4/themerc
+          test -x /usr/bin/shopno-accent
+          test -f /usr/share/shopno/picom/picom-blur.conf
+          shopno-accent --dry-run --image /usr/share/backgrounds/shopno/shopno-padma-light.jpg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: out/${{ env.NAME }}_*.deb
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: deb
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum *.deb > SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: dist/*

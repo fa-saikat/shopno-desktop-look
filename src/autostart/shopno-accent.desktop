@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Shopno accent
+Comment=Take the Shopno accent color from the wallpaper
+Exec=shopno-accent --watch
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
