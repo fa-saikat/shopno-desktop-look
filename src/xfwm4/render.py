@@ -11,7 +11,8 @@ output of shopno-accent) to recolor the frame.
 Design (Shopno Design System):
 - titlebar `bg-sidebar`, 32px tall at 1x; title text `ink` (`ink-muted`
   when inactive)
-- 4px rounded top corners; 1px `line` hairline around the window edge
+- 4px rounded corners (all four); 1px `line` hairline around the window
+  edge
 - minimize / maximize / close on the right; hover `bg-hover`, pressed
   `bg-pressed`, close hover `danger` with `on-accent` glyph; the hover
   plate is a 4px-radius rect
@@ -79,7 +80,7 @@ class Geometry:
         s = scale
         self.s = s
         self.title_h = 32 * s     # titlebar height
-        self.radius = 4 * s       # top corner radius
+        self.radius = 4 * s       # corner radius
         self.border = 2 * s       # left / right / bottom frame width
         self.corner = 8 * s       # top corner piece width
         self.bottom_corner = 10 * s
@@ -101,17 +102,6 @@ def set_color(cr, c):
     cr.set_source_rgba(*c)
 
 
-def rounded_top_rect(cr, x, y, w, h, r):
-    cr.new_path()
-    cr.move_to(x, y + h)
-    cr.line_to(x, y + r)
-    cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
-    cr.line_to(x + w - r, y)
-    cr.arc(x + w - r, y + r, r, 1.5 * math.pi, 2 * math.pi)
-    cr.line_to(x + w, y + h)
-    cr.close_path()
-
-
 def rounded_rect(cr, x, y, w, h, r):
     cr.new_path()
     cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
@@ -131,16 +121,17 @@ def draw_frame(g, t, active):
     fill = t['bg_sidebar']
     edge = over(t['line'], fill)
 
-    # Frame body with rounded top corners.
-    rounded_top_rect(cr, 0, 0, W, H, g.radius)
+    # Frame body, 4px radius on all four corners. The 2px side/bottom
+    # border is enough: the client's square corner falls inside the arc
+    # (it needs border >= radius * (1 - 1/sqrt(2))).
+    rounded_rect(cr, 0, 0, W, H, g.radius)
     set_color(cr, fill)
     cr.fill()
 
     # 1px hairline along the outer edge (window edge = `line`).
     cr.set_line_width(g.hairline)
     hl = g.hairline / 2
-    rounded_top_rect(cr, hl, hl, W - 2 * hl, H - 2 * hl, g.radius - hl)
-    cr.close_path()
+    rounded_rect(cr, hl, hl, W - 2 * hl, H - 2 * hl, g.radius - hl)
     set_color(cr, edge)
     cr.stroke()
 
