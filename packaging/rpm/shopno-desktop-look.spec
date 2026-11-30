@@ -1,5 +1,5 @@
 Name:           shopno-desktop-look
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        ShopnoOS desktop look (metapackage)
 
@@ -73,6 +73,18 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %{_datadir}/backgrounds/shopno-*.jpg
 
 %changelog
+* Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1
+- Add 2x window frames: a window-manager-only "<theme> HiDPI" theme for each
+  of the six themes (#10).
+- GTK 2: colors and images from each theme's palette instead of Fluent's
+  blue and greys (#7).
+- GTK 4: draw the slider and selection-mode checkboxes in CSS from the
+  palette; Fluent's PNGs are gone (#6).
+- libadwaita: each theme ships gtk-4.0/libadwaita.css with the palette's
+  colors, opt-in per user (#6).
+- Workspace switcher: solid cell colors and an accent tint for the current
+  workspace (#9).
+
 * Mon Nov 30 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.1.0-1
 - Initial release: shopno-gtk-themes (Padma, Krishnachura and Borsha GTK
   and xfwm4 themes, light and dark), shopno-wallpapers, and the
