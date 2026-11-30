@@ -83,7 +83,11 @@ shopno-shell-mode                        # show the current mode
 - Blur mode turns the xfwm4 compositor off and runs picom (v12+) with
   `src/picom/picom-blur.conf`: only the panel, notifications and panel
   plugin popups (`Wrapper-2.0`) are blurred, with 4px corners on the popups.
-  It adds picom to autostart; solid mode removes it.
+  No fading. It adds picom to autostart; solid mode removes it.
+- Whenever picom runs, `shell.css` also turns off the CSS shadow of GTK
+  popup menus. Otherwise GTK reserves a transparent margin for that shadow,
+  and picom shades and blurs the whole margin as a box around the menu.
+  picom draws the menu's shadow instead.
 - The panel follows the theme only with Background style "None (use system
   style)" and Dark mode off; `shopno-shell-mode` says so if not.
 - The Shopno applets (menu, quick settings, calendar) should draw their

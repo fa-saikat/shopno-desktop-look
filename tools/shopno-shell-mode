@@ -18,7 +18,7 @@ Shopno Design System, shell modes:
 
 It writes shell.css (four named colors the shell surfaces use) into the
 Shopno themes, switches compositors, keeps picom in autostart for blur
-mode, restarts the panel when the compositor changes, and reloads GTK.
+mode, and reloads GTK.
 """
 
 import argparse
@@ -55,8 +55,17 @@ AUTOSTART = os.path.join(acc.CONFIG_HOME, 'autostart', 'shopno-picom.desktop')
 GLASS_TASKBAR_ALPHA = 0.78
 
 
-def shell_css(mode, accent_taskbar):
+# With picom, GTK popups (menus, combo lists) must not draw their own CSS
+# shadow: GTK reserves a transparent margin for it, and picom shades and
+# blurs the whole window rectangle, margin included. picom draws the shadow
+# instead. Higher specificity than the theme's `.csd.popup decoration`.
+PICOM_POPUP_CSS = ('\n/* picom draws popup shadows; no transparent shadow margin. */\n'
+                   'window.csd.popup decoration { box-shadow: 0 0 0 1px @shopno_line; }\n')
+
+
+def shell_css(mode, accent_taskbar, picom=False):
     blur = mode == 'blur'
+    picom = picom or blur
     shell = '@shopno_bg_shell_glass' if blur else '@shopno_bg_shell'
     if accent_taskbar:
         taskbar = ('alpha(@shopno_accent_taskbar, %.2f)' % GLASS_TASKBAR_ALPHA
@@ -65,13 +74,15 @@ def shell_css(mode, accent_taskbar):
         indicator = '@shopno_on_accent_taskbar'
     else:
         taskbar, on_taskbar, indicator = shell, '@shopno_ink', '@shopno_accent'
-    return ('/* Shopno shell mode: %s, %s taskbar. Written by shopno-shell-mode. */\n'
+    return ('/* Shopno shell mode: %s, %s taskbar, %s. Written by shopno-shell-mode. */\n'
             '@define-color shopno_shell %s;\n'
             '@define-color shopno_taskbar %s;\n'
             '@define-color shopno_on_taskbar %s;\n'
             '@define-color shopno_taskbar_indicator %s;\n'
             % (mode, 'accent' if accent_taskbar else 'plain',
-               shell, taskbar, on_taskbar, indicator))
+               'picom' if picom else 'xfwm4 compositor',
+               shell, taskbar, on_taskbar, indicator)
+            + (PICOM_POPUP_CSS if picom else ''))
 
 
 def read_state():
@@ -197,7 +208,7 @@ def apply(mode, accent_taskbar, use_picom):
         sys.exit('shopno-shell-mode: picom is not installed (sudo apt install picom)')
 
     # 1. shell.css: state copy (for overlays built later) + every theme
-    css = shell_css(mode, accent_taskbar)
+    css = shell_css(mode, accent_taskbar, want_picom)
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(os.path.join(STATE_DIR, 'shell.css'), 'w') as f:
         f.write(css)
