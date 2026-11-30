@@ -113,7 +113,7 @@ jobs:
           apt-get install -y ./out/*.deb
           .github/check-install.sh
 
-      - name: Test shopno-palette
+      - name: Test shopno-palette-switcher
         run: |
           apt-get install -y --no-install-recommends dbus
           dbus-run-session .github/test-palette.sh
@@ -154,7 +154,7 @@ jobs:
           dnf install -y out/*.noarch.rpm
           .github/check-install.sh
 
-      - name: Test shopno-palette
+      - name: Test shopno-palette-switcher
         run: |
           dnf install -y dbus-daemon
           dbus-run-session .github/test-palette.sh
@@ -201,7 +201,7 @@ jobs:
           pacman -U --noconfirm out/*.pkg.tar.zst
           .github/check-install.sh
 
-      - name: Test shopno-palette
+      - name: Test shopno-palette-switcher
         run: |
           pacman -S --noconfirm --needed dbus
           dbus-run-session .github/test-palette.sh

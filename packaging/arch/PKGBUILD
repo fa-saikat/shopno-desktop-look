@@ -25,7 +25,7 @@ build() {
 package_shopno-desktop-look() {
   pkgdesc='ShopnoOS desktop look (metapackage): themes and wallpapers'
   depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel")
-  optdepends=("shopno-theme-tools: shopno-palette, switch palettes in one command")
+  optdepends=("shopno-theme-tools: shopno-palette-switcher, switch palettes in one command")
 }
 
 package_shopno-gtk-themes() {
@@ -43,9 +43,9 @@ package_shopno-wallpapers() {
 }
 
 package_shopno-theme-tools() {
-  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette'
+  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette-switcher'
   depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel"
            'bash' 'xfconf' 'xorg-xrandr')
-  install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette"
+  install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette-switcher"
   install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }

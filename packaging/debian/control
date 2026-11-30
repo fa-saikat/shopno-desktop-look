@@ -56,6 +56,6 @@ Depends:
  xfconf,
  ${misc:Depends},
 Description: Tools for the ShopnoOS desktop look
- shopno-palette switches Xfce to one of the Shopno palettes (Padma,
+ shopno-palette-switcher switches Xfce to one of the Shopno palettes (Padma,
  Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
  frames (2x on scaled screens) and the matching wallpaper together.

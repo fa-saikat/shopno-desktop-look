@@ -15,7 +15,7 @@ override_dh_auto_install:
 	# The license is in /usr/share/doc/<package>/copyright.
 	rm -f $(THEMES)/usr/share/themes/*/COPYING
 	install -Dm644 -t $(WALLPAPERS)/usr/share/backgrounds src/wallpapers/*.jpg
-	install -Dm755 -t $(TOOLS)/usr/bin bin/shopno-palette
+	install -Dm755 -t $(TOOLS)/usr/bin bin/shopno-palette-switcher
 
 override_dh_auto_clean:
 	rm -f src/_sass/*-temp.scss

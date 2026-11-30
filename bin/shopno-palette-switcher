@@ -1,10 +1,10 @@
 #!/bin/bash
 #
-# shopno-palette: switch Xfce to one of the Shopno palettes.
+# shopno-palette-switcher: switch Xfce to one of the Shopno palettes.
 #
-#   shopno-palette padma|krishnachura|borsha [light|dark]
-#   shopno-palette              show the current palette
-#   shopno-palette --list       list the palettes
+#   shopno-palette-switcher padma|krishnachura|borsha [light|dark]
+#   shopno-palette-switcher              show the current palette
+#   shopno-palette-switcher --list       list the palettes
 #
 # Sets the GTK theme ("Padma", "Padma Dark", ...), the xfwm4 theme (the
 # "<theme> HiDPI" frames on 2x screens) and the matching wallpaper on every
@@ -32,7 +32,7 @@ EOF
 }
 
 die() {
-  echo "shopno-palette: $*" >&2
+  echo "shopno-palette-switcher: $*" >&2
   exit 1
 }
 
@@ -113,7 +113,7 @@ set_wallpaper() {
   fi
   props="$(printf '%s\n' "$props" | grep -v '^$' | sort -u || true)"
   if [[ -z "$props" ]]; then
-    echo "shopno-palette: no xfdesktop backdrop found; wallpaper not set" >&2
+    echo "shopno-palette-switcher: no xfdesktop backdrop found; wallpaper not set" >&2
     return
   fi
   while read -r prop; do

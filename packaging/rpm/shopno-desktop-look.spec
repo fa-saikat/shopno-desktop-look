@@ -47,7 +47,7 @@ Requires:       xfconf
 Requires:       xrandr
 
 %description -n shopno-theme-tools
-shopno-palette switches Xfce to one of the Shopno palettes (Padma,
+shopno-palette-switcher switches Xfce to one of the Shopno palettes (Padma,
 Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
 frames (2x on scaled screens) and the matching wallpaper together.
 
@@ -61,7 +61,7 @@ frames (2x on scaled screens) and the matching wallpaper together.
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
-install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette
+install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher
 
 %files
 %license COPYING
@@ -88,7 +88,7 @@ install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette
 
 %files -n shopno-theme-tools
 %license COPYING
-%{_bindir}/shopno-palette
+%{_bindir}/shopno-palette-switcher
 
 %changelog
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1

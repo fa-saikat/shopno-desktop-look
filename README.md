@@ -30,9 +30,9 @@ With `shopno-theme-tools` installed, one command switches the GTK theme, the
 window frames and the matching wallpaper together:
 
 ```sh
-shopno-palette padma dark      # Padma Dark, its frames and wallpaper
-shopno-palette borsha          # keeps the current light/dark
-shopno-palette                 # shows the current palette
+shopno-palette-switcher padma dark      # Padma Dark, its frames and wallpaper
+shopno-palette-switcher borsha          # keeps the current light/dark
+shopno-palette-switcher                 # shows the current palette
 ```
 
 It picks the `HiDPI` frames on 2x screens, and if `~/.config/gtk-4.0/gtk.css`
@@ -74,7 +74,7 @@ One source builds several packages, so each part can be installed alone:
 | `shopno-desktop-look` | metapackage: installs the two below |
 | `shopno-gtk-themes` | the six themes and their six `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
-| `shopno-theme-tools` | `shopno-palette` (recommended by the metapackage) |
+| `shopno-theme-tools` | `shopno-palette-switcher` (recommended by the metapackage) |
 
 The other tools join `shopno-theme-tools` one at a time
 ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15));
@@ -137,9 +137,9 @@ rendered from the same files at install time.
 ## Tools (not packaged)
 
 The tools below aren't packaged yet. They join `shopno-theme-tools` one at
-a time ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)); the packaged
-`shopno-palette` is `bin/shopno-palette`, and `tools/shopno-palette` is the
-older one the test bundle uses. They work
+a time ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). The packaged
+`shopno-palette-switcher` is `bin/shopno-palette-switcher`;
+`tools/shopno-palette` is the older one the test bundle uses. They work
 on the `Shopno` / `Shopno-Dark` themes from `./install.sh --shopno`
 (plus `Shopno-xhdpi`, `Shopno-Dark-xhdpi` for 2x window frames).
 
@@ -221,8 +221,8 @@ Copy the tarball into the VM, then in the VM's Xfce session:
 ```sh
 tar -xJf shopno-test.tar.xz && cd shopno-test
 ./setup.sh                       # installs themes + wallpapers, applies Padma light
-shopno-palette krishnachura dark # palette, variant and matching wallpaper at once
-shopno-palette borsha            # keeps the current light/dark
+shopno-palette-switcher krishnachura dark # palette, variant and matching wallpaper at once
+shopno-palette-switcher borsha            # keeps the current light/dark
 # any other wallpaper (Desktop settings) recolors the theme via shopno-accent --watch
 ./setup.sh --revert              # restore the previous theme and wallpaper
 ```
