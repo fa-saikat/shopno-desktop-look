@@ -1,8 +1,8 @@
 name: Packages
 
 # Builds and test-installs the packages for Debian, Ubuntu, Fedora and Arch:
-# shopno-gtk-themes, shopno-wallpapers and the shopno-desktop-look
-# metapackage. When a release/x.y.z pull request is merged into main, also attaches
+# shopno-gtk-themes, shopno-wallpapers, shopno-theme-tools and the
+# shopno-desktop-look metapackage. When a release/x.y.z pull request is merged into main, also attaches
 # them to a draft GitHub release, to be tested and published by hand.
 # Publishing creates the vx.y.z tag.
 
@@ -14,6 +14,7 @@ on:
       - '.github/workflows/packages.yml'
       - 'install.sh'
       - 'src/**'
+      - 'bin/**'
   workflow_dispatch:
 
 env:
@@ -112,6 +113,11 @@ jobs:
           apt-get install -y ./out/*.deb
           .github/check-install.sh
 
+      - name: Test shopno-palette
+        run: |
+          apt-get install -y --no-install-recommends dbus
+          dbus-run-session .github/test-palette.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: deb-${{ matrix.distro }}
@@ -147,6 +153,11 @@ jobs:
         run: |
           dnf install -y out/*.noarch.rpm
           .github/check-install.sh
+
+      - name: Test shopno-palette
+        run: |
+          dnf install -y dbus-daemon
+          dbus-run-session .github/test-palette.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -189,6 +200,11 @@ jobs:
         run: |
           pacman -U --noconfirm out/*.pkg.tar.zst
           .github/check-install.sh
+
+      - name: Test shopno-palette
+        run: |
+          pacman -S --noconfirm --needed dbus
+          dbus-run-session .github/test-palette.sh
 
       - uses: actions/upload-artifact@v4
         with:

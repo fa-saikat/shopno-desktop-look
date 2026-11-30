@@ -29,7 +29,7 @@ jobs:
                    src/colors/make-palettes.py; do
             python3 -m py_compile "$f"
           done
-          for f in install.sh parse-sass.sh tools/shopno-palette tools/*.sh release/*.sh; do
+          for f in install.sh parse-sass.sh bin/shopno-palette tools/shopno-palette tools/*.sh release/*.sh; do
             bash -n "$f"
           done
 

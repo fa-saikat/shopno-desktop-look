@@ -19,6 +19,8 @@ Depends:
  shopno-gtk-themes (= ${binary:Version}),
  shopno-wallpapers (= ${binary:Version}),
  ${misc:Depends},
+Recommends:
+ shopno-theme-tools (= ${binary:Version}),
 Description: ShopnoOS desktop look (metapackage)
  Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha
  GTK and xfwm4 themes, light and dark, and their wallpapers.
@@ -44,3 +46,16 @@ Depends:
 Description: Padma, Krishnachura and Borsha wallpapers
  The ShopnoOS wallpapers, each in light and dark, in /usr/share/backgrounds.
  They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
+
+Package: shopno-theme-tools
+Architecture: all
+Depends:
+ shopno-gtk-themes (= ${binary:Version}),
+ shopno-wallpapers (= ${binary:Version}),
+ x11-xserver-utils,
+ xfconf,
+ ${misc:Depends},
+Description: Tools for the ShopnoOS desktop look
+ shopno-palette switches Xfce to one of the Shopno palettes (Padma,
+ Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
+ frames (2x on scaled screens) and the matching wallpaper together.

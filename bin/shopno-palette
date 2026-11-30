@@ -1,0 +1,195 @@
+#!/bin/bash
+#
+# shopno-palette: switch Xfce to one of the Shopno palettes.
+#
+#   shopno-palette padma|krishnachura|borsha [light|dark]
+#   shopno-palette              show the current palette
+#   shopno-palette --list       list the palettes
+#
+# Sets the GTK theme ("Padma", "Padma Dark", ...), the xfwm4 theme (the
+# "<theme> HiDPI" frames on 2x screens) and the matching wallpaper on every
+# monitor and workspace. If ~/.config/gtk-4.0/gtk.css links to a Shopno
+# theme's libadwaita.css, it is pointed at the new theme too. Nothing else
+# is written: the themes and wallpapers come from shopno-gtk-themes and
+# shopno-wallpapers.
+
+set -euo pipefail
+
+PALETTES=(padma krishnachura borsha)
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+IFS=: read -r -a DATA_DIRS <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+usage() {
+  cat << EOF
+Usage: $(basename "$0") <palette> [light|dark]
+       $(basename "$0")            show the current palette
+       $(basename "$0") --list     list the palettes
+
+Palettes: ${PALETTES[*]}
+Without light or dark, the current variant is kept.
+EOF
+}
+
+die() {
+  echo "shopno-palette: $*" >&2
+  exit 1
+}
+
+xq() {
+  xfconf-query "$@" 2> /dev/null
+}
+
+# First directory (user, then system) that has $1 under one of the base
+# directories; prints the full path.
+find_data() {
+  local d
+  # GTK and xfwm4 also read themes from ~/.themes
+  if [[ "$1" == themes/* && -e "$HOME/.themes/${1#themes/}" ]]; then
+    echo "$HOME/.themes/${1#themes/}"
+    return 0
+  fi
+  for d in "$DATA_HOME" "${DATA_DIRS[@]}"; do
+    if [[ -e "$d/$1" ]]; then
+      echo "$d/$1"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# "Padma Dark" -> "padma dark"; empty if the theme isn't a Shopno palette.
+palette_of() {
+  local name="${1% HiDPI}" p
+  for p in "${PALETTES[@]}"; do
+    if [[ "$name" == "${p^}" ]]; then
+      echo "$p light"
+      return
+    elif [[ "$name" == "${p^} Dark" ]]; then
+      echo "$p dark"
+      return
+    fi
+  done
+}
+
+show_current() {
+  local gtk wm current
+  gtk="$(xq -c xsettings -p /Net/ThemeName || true)"
+  wm="$(xq -c xfwm4 -p /general/theme || true)"
+  current="$(palette_of "$gtk")"
+  if [[ -n "$current" ]]; then
+    echo "Palette: ${current% *} (${current#* })"
+  else
+    echo "Palette: none (GTK theme is not a Shopno palette)"
+  fi
+  echo "GTK theme: ${gtk:-unknown}"
+  echo "Window frames: ${wm:-unknown}"
+}
+
+# Set an xfconf string property; if it already has the value, set another
+# value first so the change notification fires and the theme reloads.
+set_reloading() {
+  local channel="$1" prop="$2" value="$3" other="$4" delay="$5"
+  if [[ "$(xq -c "$channel" -p "$prop" || true)" == "$value" ]]; then
+    xq -c "$channel" -p "$prop" -s "$other" || true
+    sleep "$delay"
+  fi
+  xq -c "$channel" -p "$prop" -n -t string -s "$value" || xq -c "$channel" -p "$prop" -s "$value"
+}
+
+set_wallpaper() {
+  local wallpaper="$1" props monitor workspaces ws prop
+  # xfdesktop 4.20 reads keys named after the output (monitorVirtual-1,
+  # monitoreDP-1, ...), which a fresh profile doesn't have yet: create them
+  # for every monitor and workspace, next to any that exist.
+  props="$(xq -c xfce4-desktop -l | grep '/last-image$' || true)"
+  if command -v xrandr > /dev/null; then
+    workspaces="$(xq -c xfwm4 -p /general/workspace_count || echo 4)"
+    for monitor in $(xrandr --listmonitors 2> /dev/null | awk 'NR > 1 {print $NF}'); do
+      for ((ws = 0; ws < workspaces; ws++)); do
+        props+=$'\n'"/backdrop/screen0/monitor$monitor/workspace$ws/last-image"
+      done
+    done
+  fi
+  props="$(printf '%s\n' "$props" | grep -v '^$' | sort -u || true)"
+  if [[ -z "$props" ]]; then
+    echo "shopno-palette: no xfdesktop backdrop found; wallpaper not set" >&2
+    return
+  fi
+  while read -r prop; do
+    xq -c xfce4-desktop -p "$prop" -n -t string -s "$wallpaper" \
+      || xq -c xfce4-desktop -p "$prop" -s "$wallpaper" || true
+    # 5 = zoomed: fill the screen, crop the edges
+    xq -c xfce4-desktop -p "${prop%/last-image}/image-style" -n -t int -s 5 \
+      || xq -c xfce4-desktop -p "${prop%/last-image}/image-style" -s 5 || true
+  done <<< "$props"
+}
+
+# Repoint ~/.config/gtk-4.0/gtk.css only if the user linked it to a Shopno
+# theme's libadwaita.css; never create it or touch a file of their own.
+update_libadwaita() {
+  local theme="$1" link="$CONFIG_HOME/gtk-4.0/gtk.css" target new
+  [[ -L "$link" ]] || return 0
+  target="$(readlink "$link")"
+  [[ "$target" == */themes/*/gtk-4.0/libadwaita.css ]] || return 0
+  [[ -n "$(palette_of "$(basename "$(dirname "$(dirname "$target")")")")" ]] || return 0
+  new="$(find_data "themes/$theme/gtk-4.0/libadwaita.css")" || return 0
+  [[ "$target" == "$new" ]] || ln -sfn "$new" "$link"
+}
+
+# ---------------------------------------------------------------- main
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  --list)
+    printf '%s\n' "${PALETTES[@]}"
+    exit 0
+    ;;
+esac
+
+command -v xfconf-query > /dev/null || die "xfconf-query not found (install xfconf)"
+xq -c xsettings -p /Net/ThemeName > /dev/null || die "no Xfce session found"
+
+if [[ $# -eq 0 ]]; then
+  show_current
+  exit 0
+fi
+
+palette="${1,,}"
+variant="${2:-}"
+[[ $# -le 2 ]] || { usage >&2; exit 1; }
+[[ " ${PALETTES[*]} " == *" $palette "* ]] || die "unknown palette '$1' (${PALETTES[*]})"
+[[ -z "$variant" || "$variant" == light || "$variant" == dark ]] || die "expected light or dark, not '$variant'"
+
+current_gtk="$(xq -c xsettings -p /Net/ThemeName || true)"
+current_wm="$(xq -c xfwm4 -p /general/theme || true)"
+if [[ -z "$variant" ]]; then
+  [[ "$current_gtk" == *Dark || "$current_gtk" == *-dark ]] && variant=dark || variant=light
+fi
+
+theme="${palette^}"
+[[ "$variant" == dark ]] && theme+=" Dark"
+find_data "themes/$theme/gtk-3.0/gtk.css" > /dev/null || die "theme '$theme' not found (install shopno-gtk-themes)"
+wallpaper="$(find_data "backgrounds/shopno-$palette-$variant.jpg")" \
+  || die "wallpaper shopno-$palette-$variant.jpg not found (install shopno-wallpapers)"
+
+# Window frames: the HiDPI theme if the current frames are HiDPI or the
+# screen is scaled 2x or more.
+wm_theme="$theme"
+scale="$(xq -c xsettings -p /Gdk/WindowScalingFactor || echo 1)"
+if [[ "$current_wm" == *" HiDPI" || "$current_wm" == *-xhdpi || "${scale:-1}" -ge 2 ]] \
+  && find_data "themes/$theme HiDPI/xfwm4/themerc" > /dev/null; then
+  wm_theme="$theme HiDPI"
+fi
+
+set_wallpaper "$wallpaper"
+set_reloading xsettings /Net/ThemeName "$theme" Adwaita 0.4
+if xq -c xfwm4 -p /general/theme > /dev/null; then
+  set_reloading xfwm4 /general/theme "$wm_theme" Default 0.3
+fi
+update_libadwaita "$theme"
+
+echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper $(basename "$wallpaper")."
