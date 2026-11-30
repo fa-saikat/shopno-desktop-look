@@ -40,7 +40,7 @@ if [[ "${1:-}" == "--revert" ]]; then
     fi
     rm -f "$STATE" "$STATE.wallpapers"
   fi
-  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$BIN_DIR/shopno-palette" "$WALL_DIR"
+  rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi" "$BIN_DIR/shopno-palette" "$WALL_DIR"
   echo "Reverted."
   exit 0
 fi
@@ -59,14 +59,18 @@ if [[ ! -f "$STATE" ]]; then
   done
 fi
 
-rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark"
-cp -r "$HERE/themes/Shopno" "$HERE/themes/Shopno-Dark" "$THEMES_DIR/"
+rm -rf "$THEMES_DIR/Shopno" "$THEMES_DIR/Shopno-Dark" "$THEMES_DIR/Shopno-xhdpi" "$THEMES_DIR/Shopno-Dark-xhdpi"
+cp -r "$HERE/themes/"Shopno* "$THEMES_DIR/"
 install -m 755 "$HERE/shopno-palette" "$BIN_DIR/shopno-palette"
 mkdir -p "$WALL_DIR"
 cp -f "$HERE/wallpapers/"*.jpg "$WALL_DIR/"
 
-# Title on the left, minimize / maximize / close on the right.
-xfconf-query -c xfwm4 -p /general/button_layout -s "O|HMC"
+# Title, then minimize / maximize / close on the right (no menu button).
+xfconf-query -c xfwm4 -p /general/button_layout -s "|HMC"
+# On a 2x screen, use the -xhdpi window frames.
+if [[ "$(xfconf-query -c xsettings -p /Gdk/WindowScalingFactor 2> /dev/null || echo 1)" -ge 2 ]]; then
+  xfconf-query -c xfwm4 -p /general/theme -s Shopno-xhdpi
+fi
 # Padma, light: sets the GTK + xfwm4 theme and the wallpaper.
 "$BIN_DIR/shopno-palette" padma light
 
@@ -77,6 +81,9 @@ fi
 cat << MSG
 
 Shopno installed to $THEMES_DIR and applied.
+
+HiDPI (2x) window frames: Settings > Window Manager > Shopno-xhdpi
+(shopno-palette keeps whichever you pick).
 
 Switch palette and variant (colors, theme and wallpaper together):
   shopno-palette padma light

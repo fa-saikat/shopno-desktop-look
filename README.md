@@ -11,6 +11,8 @@ by vinceliuice, licensed GPL-3.0 (see `COPYING`).
 
 - `Shopno`: light
 - `Shopno-Dark`: dark
+- `Shopno-xhdpi`, `Shopno-Dark-xhdpi`: window frames only, for 2x screens
+  (pick them in Settings › Window Manager)
 
 ## Colors are runtime tokens
 
@@ -28,7 +30,7 @@ from the current wallpaper.
 ## Requirements
 
 - GTK `>= 3.24`
-- `sassc` (build only)
+- `sassc` and `python3-cairo` (build only)
 - `gtk2-engines-murrine` (GTK 2 apps only)
 
 ## Install
@@ -88,11 +90,17 @@ SASS builds.
   written as GTK CSS expressions (`alpha()`, `mix()`, `shade()`) through
   `gtkalpha()`, `gtkmix()`, `gtkdarken()` and `gtklighten()`.
 - `src/_sass/_variables.scss` holds the radius, motion and elevation values.
+- `src/xfwm4/render.py` draws the xfwm4 window frame from a colors file
+  (xfwm4 can't read GTK named colors), at 1x or 2x:
+  `python3 src/xfwm4/render.py src/colors/colors.css /tmp/xfwm4 --scale 2`
 
 ## Known limits
 
 - GTK 4: the CSS is built from the same tokens, but some widgets are still
   drawn from Fluent's PNG assets, and libadwaita apps use their own fixed
   accent colors.
-- GTK 2, the xfwm4 decorations and the thumbnails still use Fluent's colors.
+- GTK 2, labwc (Wayland) decorations and the thumbnails still use Fluent's
+  colors.
+- xfwm4 draws one compositor shadow, so windows get an approximation of
+  elevation 2.
 - Qt apps need Kvantum with matching values.

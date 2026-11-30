@@ -82,6 +82,13 @@ for dir in "${theme_dirs[@]}"; do
   for gtk in gtk-3.0 gtk-4.0; do
     cp -f "$src/colors.css" "$src/colors-dark.css" "$dir/$gtk/"
   done
+  # Window frames (pre-rendered per palette), 1x and the -xhdpi sibling.
+  if [[ -d "$src/xfwm4" ]]; then
+    cp -f "$src/xfwm4/"* "$dir/xfwm4/"
+  fi
+  if [[ -d "$src/xfwm4-xhdpi" && -w "$dir-xhdpi/xfwm4" ]]; then
+    cp -f "$src/xfwm4-xhdpi/"* "$dir-xhdpi/xfwm4/"
+  fi
   echo "$palette" > "$dir/palettes/current"
 done
 
@@ -136,8 +143,16 @@ if [[ "$current_theme" == "$target_theme" ]]; then
 fi
 xfconf-query -c xsettings -p /Net/ThemeName -s "$target_theme"
 
-if xfconf-query -c xfwm4 -p /general/theme > /dev/null 2>&1; then
-  xfconf-query -c xfwm4 -p /general/theme -s "$target_theme"
+# xfwm4 reloads its theme only when the name changes too. Keep the user's
+# 1x / 2x (-xhdpi) choice.
+if current_wm="$(xfconf-query -c xfwm4 -p /general/theme 2> /dev/null)"; then
+  target_wm="$target_theme"
+  [[ "$current_wm" == *-xhdpi ]] && target_wm="$target_theme-xhdpi"
+  if [[ "$current_wm" == "$target_wm" ]]; then
+    xfconf-query -c xfwm4 -p /general/theme -s Default
+    sleep 0.3
+  fi
+  xfconf-query -c xfwm4 -p /general/theme -s "$target_wm"
 fi
 
 echo "Applied: $palette palette, $target_theme${wallpaper:+, wallpaper $(basename "$wallpaper")}."

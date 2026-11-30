@@ -43,6 +43,18 @@ has_command() {
   command -v "$1" > /dev/null
 }
 
+require_cairo() {
+  if ! python3 -c 'import cairo' 2> /dev/null; then
+    echo "python3-cairo is required to render the xfwm4 theme."
+    if has_command apt-get; then
+      sudo apt-get install -y python3-cairo
+    else
+      echo "Install pycairo and re-run." >&2
+      exit 1
+    fi
+  fi
+}
+
 require_sassc() {
   if ! has_command sassc; then
     echo "sassc is required to build the CSS."
@@ -125,10 +137,25 @@ EOF
   cp -r "$SRC_DIR/gtk-2.0/assets-folder/assets${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/assets"
   cp -r "$SRC_DIR/gtk-2.0/gtkrc${ELSE_DARK:-}" "$THEME_DIR/gtk-2.0/gtkrc"
 
-  # xfwm4
-  mkdir -p "$THEME_DIR/xfwm4"
-  cp -r "$SRC_DIR/xfwm4/assets${ELSE_DARK:-${ELSE_LIGHT:-}}/"*.png "$THEME_DIR/xfwm4"
-  cp -r "$SRC_DIR/xfwm4/themerc${ELSE_LIGHT:-}" "$THEME_DIR/xfwm4/themerc"
+  # xfwm4: rendered from the variant's colors file. 2x lives in a
+  # separate "<name>-xhdpi" theme that holds only xfwm4 (pick it in
+  # Window Manager settings on HiDPI screens).
+  local colors_file="$SRC_DIR/colors/colors${ELSE_DARK:+-dark}.css"
+  local XHDPI_DIR="$dest/$name$color-xhdpi"
+  [[ -d "$XHDPI_DIR" ]] && rm -rf "${XHDPI_DIR:?}"
+  python3 "$SRC_DIR/xfwm4/render.py" "$colors_file" "$THEME_DIR/xfwm4" --scale 1
+  python3 "$SRC_DIR/xfwm4/render.py" "$colors_file" "$XHDPI_DIR/xfwm4" --scale 2
+  cp -r "$REPO_DIR/COPYING" "$XHDPI_DIR"
+
+  # Pre-rendered frames for every palette, so shopno-palette can switch
+  # without python3-cairo at runtime.
+  local palette pfile
+  for palette in "$SRC_DIR/colors/palettes/"*/; do
+    palette="$(basename "$palette")"
+    pfile="$SRC_DIR/colors/palettes/$palette/colors${ELSE_DARK:+-dark}.css"
+    python3 "$SRC_DIR/xfwm4/render.py" "$pfile" "$THEME_DIR/palettes/$palette/xfwm4" --scale 1
+    python3 "$SRC_DIR/xfwm4/render.py" "$pfile" "$THEME_DIR/palettes/$palette/xfwm4-xhdpi" --scale 2
+  done
 
   # labwc (Xfce on Wayland)
   mkdir -p "$THEME_DIR/labwc"
@@ -137,12 +164,14 @@ EOF
 }
 
 uninstall_theme() {
-  local THEME_DIR="$1/$2$3"
+  local dir
 
-  if [[ -d "$THEME_DIR" ]]; then
-    echo "Removing '$THEME_DIR'..."
-    rm -rf "${THEME_DIR:?}"
-  fi
+  for dir in "$1/$2$3" "$1/$2$3-xhdpi"; do
+    if [[ -d "$dir" ]]; then
+      echo "Removing '$dir'..."
+      rm -rf "${dir:?}"
+    fi
+  done
 }
 
 uninstall_link() {
@@ -225,6 +254,7 @@ if [[ "$uninstall" == 'true' ]]; then
   fi
 else
   require_sassc
+  require_cairo
   for color in "${colors[@]}"; do
     install_theme "$dest" "$name" "$color"
   done
