@@ -1,7 +1,7 @@
 # Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
 
 pkgbase=shopno-desktop-look
-pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-wallpapers')
+pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-wallpapers' 'shopno-theme-tools')
 pkgver=0.2.0
 pkgrel=1
 pkgdesc='ShopnoOS desktop look'
@@ -25,6 +25,7 @@ build() {
 package_shopno-desktop-look() {
   pkgdesc='ShopnoOS desktop look (metapackage): themes and wallpapers'
   depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel")
+  optdepends=("shopno-theme-tools: shopno-palette-switcher, switch palettes in one command")
 }
 
 package_shopno-gtk-themes() {
@@ -38,5 +39,13 @@ package_shopno-gtk-themes() {
 package_shopno-wallpapers() {
   pkgdesc='Padma, Krishnachura and Borsha wallpapers'
   install -Dm644 -t "$pkgdir/usr/share/backgrounds" "$pkgbase-$pkgver"/src/wallpapers/*.jpg
+  install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
+
+package_shopno-theme-tools() {
+  pkgdesc='Tools for the ShopnoOS desktop look: shopno-palette-switcher'
+  depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel"
+           'bash' 'xfconf' 'xorg-xrandr')
+  install -Dm755 -t "$pkgdir/usr/bin" "$pkgbase-$pkgver/bin/shopno-palette-switcher"
   install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }

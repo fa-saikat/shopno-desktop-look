@@ -14,6 +14,7 @@ BuildRequires:  sassc
 
 Requires:       shopno-gtk-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
+Recommends:     shopno-theme-tools = %{version}-%{release}
 
 %description
 Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK
@@ -38,6 +39,18 @@ Summary:        Padma, Krishnachura and Borsha wallpapers
 The ShopnoOS wallpapers, each in light and dark, in /usr/share/backgrounds.
 They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
 
+%package -n shopno-theme-tools
+Summary:        Tools for the ShopnoOS desktop look
+Requires:       shopno-gtk-themes = %{version}-%{release}
+Requires:       shopno-wallpapers = %{version}-%{release}
+Requires:       xfconf
+Requires:       xrandr
+
+%description -n shopno-theme-tools
+shopno-palette-switcher switches Xfce to one of the Shopno palettes (Padma,
+Krishnachura, Borsha; light or dark): the GTK theme, the xfwm4 window
+frames (2x on scaled screens) and the matching wallpaper together.
+
 %prep
 %autosetup
 
@@ -48,6 +61,7 @@ They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
+install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher
 
 %files
 %license COPYING
@@ -71,6 +85,10 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %files -n shopno-wallpapers
 %license COPYING
 %{_datadir}/backgrounds/shopno-*.jpg
+
+%files -n shopno-theme-tools
+%license COPYING
+%{_bindir}/shopno-palette-switcher
 
 %changelog
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1

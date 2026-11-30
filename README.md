@@ -26,6 +26,19 @@ xfconf-query -c xsettings -p /Net/ThemeName -s "Padma Dark"
 xfconf-query -c xfwm4 -p /general/theme -s "Padma Dark"
 ```
 
+With `shopno-theme-tools` installed, one command switches the GTK theme, the
+window frames and the matching wallpaper together:
+
+```sh
+shopno-palette-switcher padma dark      # Padma Dark, its frames and wallpaper
+shopno-palette-switcher borsha          # keeps the current light/dark
+shopno-palette-switcher                 # shows the current palette
+```
+
+It picks the `HiDPI` frames on 2x screens, and if `~/.config/gtk-4.0/gtk.css`
+links to a theme's `libadwaita.css` (see below), it points it at the new
+theme. It changes nothing else.
+
 On 2x screens, pick the matching `HiDPI` theme in Settings › Window Manager
 (`Padma HiDPI`, `Padma Dark HiDPI`, ...): the same window frames at twice
 the size. An xfwm4 theme holds only one size, so these are window-manager
@@ -61,9 +74,11 @@ One source builds several packages, so each part can be installed alone:
 | `shopno-desktop-look` | metapackage: installs the two below |
 | `shopno-gtk-themes` | the six themes and their six `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
+| `shopno-theme-tools` | `shopno-palette-switcher` (recommended by the metapackage) |
 
-Kvantum themes and the tools will be added as packages of their own (see
-[#12](https://github.com/fa-saikat/shopno-desktop-look/issues/12)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)).
+The other tools join `shopno-theme-tools` one at a time
+([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15));
+Kvantum themes will be a package of their own.
 
 GitHub CI (`.github/workflows/packages.yml`) builds and test-installs them
 on every pull request that touches the themes or packaging:
@@ -121,9 +136,10 @@ rendered from the same files at install time.
 
 ## Tools (not packaged)
 
-The tools below aren't packaged yet. They will become their own package
-from this repository, one tool at a time
-([#12](https://github.com/fa-saikat/shopno-desktop-look/issues/12)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). They work
+The tools below aren't packaged yet. They join `shopno-theme-tools` one at
+a time ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). The packaged
+`shopno-palette-switcher` is `bin/shopno-palette-switcher`;
+`tools/shopno-palette` is the older one the test bundle uses. They work
 on the `Shopno` / `Shopno-Dark` themes from `./install.sh --shopno`
 (plus `Shopno-xhdpi`, `Shopno-Dark-xhdpi` for 2x window frames).
 
@@ -205,8 +221,8 @@ Copy the tarball into the VM, then in the VM's Xfce session:
 ```sh
 tar -xJf shopno-test.tar.xz && cd shopno-test
 ./setup.sh                       # installs themes + wallpapers, applies Padma light
-shopno-palette krishnachura dark # palette, variant and matching wallpaper at once
-shopno-palette borsha            # keeps the current light/dark
+shopno-palette-switcher krishnachura dark # palette, variant and matching wallpaper at once
+shopno-palette-switcher borsha            # keeps the current light/dark
 # any other wallpaper (Desktop settings) recolors the theme via shopno-accent --watch
 ./setup.sh --revert              # restore the previous theme and wallpaper
 ```
