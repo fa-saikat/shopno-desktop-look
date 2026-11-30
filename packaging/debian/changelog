@@ -1,6 +1,7 @@
-shopno-gtk-themes (0.1.0-1) unstable; urgency=medium
+shopno-desktop-look (0.1.0-1) unstable; urgency=medium
 
-  * Initial release: Padma, Krishnachura and Borsha GTK and xfwm4 themes,
-    light and dark, and their wallpapers.
+  * Initial release: shopno-gtk-themes (Padma, Krishnachura and Borsha GTK
+    and xfwm4 themes, light and dark), shopno-wallpapers, and the
+    shopno-desktop-look metapackage.
 
- -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 23:00:00 +0600
+ -- FA Saikat <fahimabrar.saikat@gmail.com>  Mon, 30 Nov 2026 23:30:00 +0600

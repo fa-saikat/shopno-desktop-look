@@ -1,7 +1,17 @@
 #!/bin/bash
-# Checks an installed shopno-gtk-themes package: the six themes and the
-# wallpapers, and nothing else.
+# Checks installed shopno-desktop-look packages: the metapackage,
+# shopno-gtk-themes (the six themes) and shopno-wallpapers, and nothing else.
 set -euo pipefail
+
+for pkg in shopno-desktop-look shopno-gtk-themes shopno-wallpapers; do
+  if command -v dpkg-query > /dev/null; then
+    dpkg-query -W "$pkg" > /dev/null
+  elif command -v rpm > /dev/null; then
+    rpm -q "$pkg" > /dev/null
+  else
+    pacman -Q "$pkg" > /dev/null
+  fi
+done
 
 for theme in Padma Krishnachura Borsha; do
   for name in "$theme" "$theme Dark"; do
@@ -18,4 +28,4 @@ test "$(ls -d /usr/share/themes/*/ | grep -cE '/(Padma|Krishnachura|Borsha)( Dar
 test "$(ls /usr/share/backgrounds/shopno-*.jpg | wc -l)" = 6
 ! ls /usr/share/themes | grep -qi shopno
 ! ls /usr/bin | grep -q '^shopno-'
-echo "shopno-gtk-themes: 6 themes and 6 wallpapers installed"
+echo "shopno-desktop-look: 3 packages, 6 themes and 6 wallpapers installed"

@@ -1,4 +1,4 @@
-# shopno-theme
+# shopno-desktop-look
 
 GTK3 + xfwm4 theme for ShopnoOS (Debian, Xfce, X11), forked from vinceliuice/Fluent-gtk-theme (GPL-3.0; keep the license and credit). It implements the **Shopno Design System** (claude.ai artifact JZ4HWBwQZiJYpsR2bLYPqa). The values below are the source of truth: if code and this file disagree, this file wins.
 
@@ -18,9 +18,9 @@ A desktop that feels alive like Windows 11 without copying it:
 5. `shopno-accent` script (Python): wallpaper path → dominant color → light/dark accent tuned to pass 4.5:1 on `bg-window` → surfaces tinted 4–8% toward the wallpaper hue → write `~/.config/shopno/colors.css` (and/or the theme's colors file) → reload by toggling the theme name through `xfconf-query -c xsettings -p /Net/ThemeName`. Hook it to wallpaper changes (watch `xfconf-query -c xfce4-desktop -m`). Shipped wallpapers (Padma, Krishnachura, Borsha) use the fixed palettes below instead of extraction.
 6. Folder icons: recolor the icon theme's folder SVGs from the accent (same approach as `papirus-folders`), then refresh the icon cache. No separate Shopno icon theme: `shopno-accent` detects the current pack's folder colors and writes recolored folders into a per-user overlay in `~/.local/share/icons/<pack>`, so it works with any pack with flat SVG folders (Qogir is the preferred look; Papirus, Adwaita, Breeze also work).
 7. Shell modes: **solid** (default, xfwm4 compositor shadows, no blur) and **blur** (xfwm4 compositor off, picom with `dual_kawase`, `bg-shell-glass` on panel/menu/notifications). Optional **accent taskbar**. Ship both picom configs.
-8. Package `shopno-gtk-themes` for Debian, Ubuntu, Fedora and Arch, built in GitHub CI: only the six themes `Padma`, `Padma Dark`, `Krishnachura`, `Krishnachura Dark`, `Borsha`, `Borsha Dark` (each with its fixed palette and xfwm4 frames) and the six wallpapers in `/usr/share/backgrounds`. Nothing else. The Hind Siliguri fonts come later.
+8. Packages for Debian, Ubuntu, Fedora and Arch, built in GitHub CI from this repository (`shopno-desktop-look`): `shopno-gtk-themes` (only the six themes `Padma`, `Padma Dark`, `Krishnachura`, `Krishnachura Dark`, `Borsha`, `Borsha Dark`, each with its fixed palette and xfwm4 frames), `shopno-wallpapers` (the six wallpapers in `/usr/share/backgrounds`), and the `shopno-desktop-look` metapackage that installs them. Kvantum themes, the tools and the Hind Siliguri fonts come later as packages of their own.
 
-Steps 5–7 (`shopno-accent`, the watcher, folder icons, `shopno-palette`, `shopno-shell-mode`, picom configs) stay in `tools/` and `src/` but are not packaged; they move to their own repository (issue #4).
+Steps 5–7 (`shopno-accent`, the watcher, folder icons, `shopno-palette`, `shopno-shell-mode`, picom configs) stay in `tools/` and `src/` and are not packaged yet; they become a tools package one at a time, each tested under shopno-session before release (issues #12–#15).
 
 ## Tokens
 

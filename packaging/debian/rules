@@ -1,6 +1,7 @@
 #!/usr/bin/make -f
 
-PKG := $(CURDIR)/debian/shopno-gtk-themes
+THEMES := $(CURDIR)/debian/shopno-gtk-themes
+WALLPAPERS := $(CURDIR)/debian/shopno-wallpapers
 
 %:
 	dh $@
@@ -9,10 +10,10 @@ PKG := $(CURDIR)/debian/shopno-gtk-themes
 override_dh_auto_build:
 
 override_dh_auto_install:
-	./install.sh -d $(PKG)/usr/share/themes
-	# The license is in /usr/share/doc/shopno-gtk-themes/copyright.
-	rm -f $(PKG)/usr/share/themes/*/COPYING
-	install -Dm644 -t $(PKG)/usr/share/backgrounds src/wallpapers/*.jpg
+	./install.sh -d $(THEMES)/usr/share/themes
+	# The license is in /usr/share/doc/<package>/copyright.
+	rm -f $(THEMES)/usr/share/themes/*/COPYING
+	install -Dm644 -t $(WALLPAPERS)/usr/share/backgrounds src/wallpapers/*.jpg
 
 override_dh_auto_clean:
 	rm -f src/_sass/*-temp.scss

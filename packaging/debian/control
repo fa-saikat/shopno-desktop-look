@@ -1,4 +1,4 @@
-Source: shopno-gtk-themes
+Source: shopno-desktop-look
 Section: x11
 Priority: optional
 Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
@@ -8,10 +8,20 @@ Build-Depends:
  python3-cairo,
  sassc,
 Standards-Version: 4.7.0
-Homepage: https://github.com/fa-saikat/shopno-gtk-theme
-Vcs-Browser: https://github.com/fa-saikat/shopno-gtk-theme
-Vcs-Git: https://github.com/fa-saikat/shopno-gtk-theme.git
+Homepage: https://github.com/fa-saikat/shopno-desktop-look
+Vcs-Browser: https://github.com/fa-saikat/shopno-desktop-look
+Vcs-Git: https://github.com/fa-saikat/shopno-desktop-look.git
 Rules-Requires-Root: no
+
+Package: shopno-desktop-look
+Architecture: all
+Depends:
+ shopno-gtk-themes (= ${binary:Version}),
+ shopno-wallpapers (= ${binary:Version}),
+ ${misc:Depends},
+Description: ShopnoOS desktop look (metapackage)
+ Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha
+ GTK and xfwm4 themes, light and dark, and their wallpapers.
 
 Package: shopno-gtk-themes
 Architecture: all
@@ -25,6 +35,12 @@ Description: Padma, Krishnachura and Borsha GTK and xfwm4 themes
  covers GTK 2, 3 and 4 and xfwm4, with 4px corners and an accent color
  and surface tint taken from its matching wallpaper.
  .
- The six wallpapers are installed in /usr/share/backgrounds.
- .
  Based on the Fluent GTK theme by vinceliuice.
+
+Package: shopno-wallpapers
+Architecture: all
+Depends:
+ ${misc:Depends},
+Description: Padma, Krishnachura and Borsha wallpapers
+ The ShopnoOS wallpapers, each in light and dark, in /usr/share/backgrounds.
+ They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.

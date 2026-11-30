@@ -1,0 +1,73 @@
+Name:           shopno-desktop-look
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        ShopnoOS desktop look (metapackage)
+
+License:        GPL-3.0-or-later
+URL:            https://github.com/fa-saikat/shopno-desktop-look
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  python3
+BuildRequires:  python3-cairo
+BuildRequires:  sassc
+
+Requires:       shopno-gtk-themes = %{version}-%{release}
+Requires:       shopno-wallpapers = %{version}-%{release}
+
+%description
+Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK
+and xfwm4 themes, light and dark, and their wallpapers.
+
+%package -n shopno-gtk-themes
+Summary:        Padma, Krishnachura and Borsha GTK and xfwm4 themes
+Recommends:     gtk-murrine-engine
+
+%description -n shopno-gtk-themes
+The ShopnoOS desktop themes, each in light and dark: Padma, Padma Dark,
+Krishnachura, Krishnachura Dark, Borsha and Borsha Dark. Each theme covers
+GTK 2, 3 and 4 and xfwm4, with 4px corners and an accent color and surface
+tint taken from its matching wallpaper.
+
+Based on the Fluent GTK theme by vinceliuice.
+
+%package -n shopno-wallpapers
+Summary:        Padma, Krishnachura and Borsha wallpapers
+
+%description -n shopno-wallpapers
+The ShopnoOS wallpapers, each in light and dark, in /usr/share/backgrounds.
+They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
+
+%prep
+%autosetup
+
+%build
+# install.sh compiles the SASS and renders the xfwm4 frames itself.
+
+%install
+./install.sh -d %{buildroot}%{_datadir}/themes
+rm -f %{buildroot}%{_datadir}/themes/*/COPYING
+install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
+
+%files
+%license COPYING
+
+%files -n shopno-gtk-themes
+%license COPYING
+%doc README.md
+%{_datadir}/themes/Padma
+%{_datadir}/themes/Padma\ Dark
+%{_datadir}/themes/Krishnachura
+%{_datadir}/themes/Krishnachura\ Dark
+%{_datadir}/themes/Borsha
+%{_datadir}/themes/Borsha\ Dark
+
+%files -n shopno-wallpapers
+%license COPYING
+%{_datadir}/backgrounds/shopno-*.jpg
+
+%changelog
+* Mon Nov 30 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.1.0-1
+- Initial release: shopno-gtk-themes (Padma, Krishnachura and Borsha GTK
+  and xfwm4 themes, light and dark), shopno-wallpapers, and the
+  shopno-desktop-look metapackage

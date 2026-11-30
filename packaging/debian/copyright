@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: shopno-gtk-themes
+Upstream-Name: shopno-desktop-look
 Upstream-Contact: FA Saikat <fahimabrar.saikat@gmail.com>
-Source: https://github.com/fa-saikat/shopno-gtk-theme
+Source: https://github.com/fa-saikat/shopno-desktop-look
 
 Files: *
 Copyright: 2021-2026 Vince Liuice (vinceliuice)

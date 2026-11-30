@@ -1,7 +1,8 @@
-# Shopno GTK themes
+# Shopno desktop look
 
-GTK and xfwm4 themes for ShopnoOS (Xfce, X11). They implement the Shopno
-Design System: a 4px radius, three elevation levels, and an accent color
+The ShopnoOS desktop look: GTK and xfwm4 themes and wallpapers for Xfce on
+X11, with Qt (Kvantum) themes and desktop tools to come. The themes
+implement the Shopno Design System: a 4px radius, three elevation levels, and an accent color
 with surface tints taken from a wallpaper.
 
 The themes are a fork of [Fluent gtk theme](https://github.com/vinceliuice/Fluent-gtk-theme)
@@ -27,22 +28,31 @@ xfconf-query -c xfwm4 -p /general/theme -s "Padma Dark"
 
 ## Packages
 
-`shopno-gtk-themes` installs the six themes in `/usr/share/themes` and the
-six wallpapers in `/usr/share/backgrounds`, and nothing else. GitHub CI
-(`.github/workflows/packages.yml`) builds and test-installs it on every
-pull request that touches the themes or packaging:
+One source builds several packages, so each part can be installed alone:
 
-| distribution | package | packaging |
+| package | installs |
+|---|---|
+| `shopno-desktop-look` | metapackage: installs the two below |
+| `shopno-gtk-themes` | the six themes in `/usr/share/themes` |
+| `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
+
+Kvantum themes and the tools will be added as packages of their own (see
+[#12](https://github.com/fa-saikat/shopno-desktop-look/issues/12)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)).
+
+GitHub CI (`.github/workflows/packages.yml`) builds and test-installs them
+on every pull request that touches the themes or packaging:
+
+| distribution | format | packaging |
 |---|---|---|
 | Debian 13 | `.deb` | `packaging/debian` (copied to `debian/` at build time) |
 | Ubuntu 24.04 | `.deb` | `packaging/debian` |
-| Fedora | `.rpm` | `packaging/rpm/shopno-gtk-themes.spec` |
-| Arch Linux | `.pkg.tar.zst` | `packaging/arch/PKGBUILD` |
+| Fedora | `.rpm` | `packaging/rpm/shopno-desktop-look.spec` (subpackages) |
+| Arch Linux | `.pkg.tar.zst` | `packaging/arch/PKGBUILD` (split package) |
 
 To release: bump the version in `packaging/debian/changelog`, the RPM spec
 and the PKGBUILD, open a pull request from `release/<version>`, and merge
-it into master. CI attaches the packages to a draft release `v<version>`;
-publishing the draft creates the tag. For a local `.deb`:
+it into main. CI attaches the packages to a draft release `v<version>`;
+publishing the draft creates the tag. For local `.deb` files:
 `release/make-deb.sh`.
 
 ## Install from source
@@ -85,9 +95,9 @@ rendered from the same files at install time.
 
 ## Tools (not packaged)
 
-The tools below stay in this repository but aren't in the package; they
-are moving to their own repository
-([#4](https://github.com/fa-saikat/shopno-gtk-theme/issues/4)). They work
+The tools below aren't packaged yet. They will become their own package
+from this repository, one tool at a time
+([#12](https://github.com/fa-saikat/shopno-desktop-look/issues/12)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). They work
 on the `Shopno` / `Shopno-Dark` themes from `./install.sh --shopno`
 (plus `Shopno-xhdpi`, `Shopno-Dark-xhdpi` for 2x window frames).
 
