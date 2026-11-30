@@ -70,17 +70,21 @@
   .view, scrolledwindow, list, treeview.view:not(:selected) { background-color: transparent; }
 }
 
-// Workspace switcher provided by libwnck (lives in the taskbar): cells
-// drawn from the taskbar's text color, so they read on plain, glass and
-// accent taskbars alike.
+// Workspace switcher provided by libwnck (lives in the taskbar). Its cells
+// have nothing behind them (translucent colors end up over black), so they
+// are solid mixes over the taskbar color: a light tint of the taskbar's
+// text for the workspaces, the taskbar indicator (the accent, or white on
+// the accent taskbar) for the current one.
 wnck-pager {
-  background-color: gtkalpha($on-taskbar, 0.06);
+  background-color: gtkmix($on-taskbar, $taskbar, 0.06);
 
-  &:hover { background-color: gtkalpha($on-taskbar, 0.10); }
+  &:hover { background-color: gtkmix($on-taskbar, $taskbar, 0.12); }
 
-  &:active { background-color: gtkalpha($on-taskbar, 0.14); }
+  &:active { background-color: gtkmix($on-taskbar, $taskbar, 0.16); }
 
-  &:selected { background-color: gtkalpha($on-taskbar, 0.22); }
+  &:selected { background-color: gtkmix($taskbar-indicator, $taskbar, 0.30); }
+
+  &:selected:hover { background-color: gtkmix($taskbar-indicator, $taskbar, 0.38); }
 }
 
 XfdesktopIconView.view {
