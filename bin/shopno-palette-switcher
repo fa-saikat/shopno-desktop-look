@@ -9,9 +9,10 @@
 # Sets the GTK theme ("Padma", "Padma Dark", ...), the xfwm4 theme (the
 # "<theme> HiDPI" frames on 2x screens) and the matching wallpaper on every
 # monitor and workspace. If ~/.config/gtk-4.0/gtk.css links to a Shopno
-# theme's libadwaita.css, it is pointed at the new theme too. Nothing else
-# is written: the themes and wallpapers come from shopno-gtk-themes and
-# shopno-wallpapers.
+# theme's libadwaita.css, it is pointed at the new theme too, and folder
+# icons follow the new accent through shopno-icon-accent (unless turned off
+# with shopno-icon-accent --off). The themes and wallpapers come from
+# shopno-gtk-themes and shopno-wallpapers.
 
 set -euo pipefail
 
@@ -191,5 +192,10 @@ if xq -c xfwm4 -p /general/theme > /dev/null; then
   set_reloading xfwm4 /general/theme "$wm_theme" Default 0.3
 fi
 update_libadwaita "$theme"
+
+# Folder icons in the new accent (unless turned off with shopno-icon-accent --off)
+if command -v shopno-icon-accent > /dev/null; then
+  shopno-icon-accent --auto || true
+fi
 
 echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper $(basename "$wallpaper")."

@@ -37,7 +37,24 @@ shopno-palette-switcher                 # shows the current palette
 
 It picks the `HiDPI` frames on 2x screens, and if `~/.config/gtk-4.0/gtk.css`
 links to a theme's `libadwaita.css` (see below), it points it at the new
-theme. It changes nothing else.
+theme.
+
+Folder icons follow the theme's accent too: after each switch it runs
+`shopno-icon-accent`, which recolors the current icon pack's folders (and
+the other place icons drawn in the folder color: home, desktop, network)
+to the accent, at the pack's own shading. It works with packs that draw
+folders as flat-colored SVGs (Qogir, Papirus, Adwaita, Breeze), writes only
+a per-user copy of those icons to `~/.local/share/icons/<pack>`, and never
+changes the pack itself.
+
+```sh
+shopno-icon-accent             # recolor now (and turn it on)
+shopno-icon-accent --off       # back to the pack's own folders; stays off
+shopno-icon-accent --status
+```
+
+A pack installed in `~/.local/share/icons` can't be recolored this way (the
+copy would go in the same place); install it system-wide or in `~/.icons`.
 
 On 2x screens, pick the matching `HiDPI` theme in Settings › Window Manager
 (`Padma HiDPI`, `Padma Dark HiDPI`, ...): the same window frames at twice
@@ -74,10 +91,10 @@ One source builds several packages, so each part can be installed alone:
 | `shopno-desktop-look` | metapackage: installs the two below |
 | `shopno-gtk-themes` | the six themes and their six `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
-| `shopno-theme-tools` | `shopno-palette-switcher` (recommended by the metapackage) |
+| `shopno-theme-tools` | `shopno-palette-switcher`, `shopno-icon-accent` (recommended by the metapackage) |
 
 The other tools join `shopno-theme-tools` one at a time
-([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15));
+([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13), [#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15));
 Kvantum themes will be a package of their own.
 
 GitHub CI (`.github/workflows/packages.yml`) builds and test-installs them
@@ -137,9 +154,10 @@ rendered from the same files at install time.
 ## Tools (not packaged)
 
 The tools below aren't packaged yet. They join `shopno-theme-tools` one at
-a time ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)–[#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). The packaged
-`shopno-palette-switcher` is `bin/shopno-palette-switcher`;
-`tools/shopno-palette` is the older one the test bundle uses. They work
+a time ([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13), [#15](https://github.com/fa-saikat/shopno-desktop-look/issues/15)). The packaged tools are
+in `bin/` (`shopno-palette-switcher`, and `shopno-icon-accent` for the
+folder colors); `tools/shopno-palette` and the folder recolor inside
+`tools/shopno-accent` are the older ones the test bundle uses. They work
 on the `Shopno` / `Shopno-Dark` themes from `./install.sh --shopno`
 (plus `Shopno-xhdpi`, `Shopno-Dark-xhdpi` for 2x window frames).
 
