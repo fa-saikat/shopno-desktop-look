@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-PALETTES=(padma krishnachura borsha)
+PALETTES=(padma krishnachura borsha wallpaper)
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 IFS=: read -r -a DATA_DIRS <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
@@ -28,7 +28,8 @@ Usage: $(basename "$0") <palette> [light|dark]
        $(basename "$0") --list     list the palettes
 
 Palettes: ${PALETTES[*]}
-Without light or dark, the current variant is kept.
+Without light or dark, the current variant is kept. "wallpaper" keeps your
+wallpaper and takes the theme's colors from it (shopno-accent-watcher).
 EOF
 }
 
@@ -174,8 +175,11 @@ fi
 theme="${palette^}"
 [[ "$variant" == dark ]] && theme+=" Dark"
 find_data "themes/$theme/gtk-3.0/gtk.css" > /dev/null || die "theme '$theme' not found (install shopno-gtk-themes)"
-wallpaper="$(find_data "backgrounds/shopno-$palette-$variant.jpg")" \
-  || die "wallpaper shopno-$palette-$variant.jpg not found (install shopno-wallpapers)"
+wallpaper=''
+if [[ "$palette" != wallpaper ]]; then
+  wallpaper="$(find_data "backgrounds/shopno-$palette-$variant.jpg")" \
+    || die "wallpaper shopno-$palette-$variant.jpg not found (install shopno-wallpapers)"
+fi
 
 # Window frames: the HiDPI theme if the current frames are HiDPI or the
 # screen is scaled 2x or more.
@@ -186,10 +190,16 @@ if [[ "$current_wm" == *" HiDPI" || "$current_wm" == *-xhdpi || "${scale:-1}" -g
   wm_theme="$theme HiDPI"
 fi
 
-set_wallpaper "$wallpaper"
+[[ -n "$wallpaper" ]] && set_wallpaper "$wallpaper"
 set_reloading xsettings /Net/ThemeName "$theme" Adwaita 0.4
 if xq -c xfwm4 -p /general/theme > /dev/null; then
   set_reloading xfwm4 /general/theme "$wm_theme" Default 0.3
+fi
+# The Wallpaper theme: its watcher service applies the wallpaper's colors
+# when it sees the theme change; without the service, apply them once here.
+if [[ "$palette" == wallpaper ]] && command -v shopno-accent-watcher > /dev/null \
+  && ! systemctl --user is-active --quiet shopno-accent-watcher.service 2> /dev/null; then
+  shopno-accent-watcher > /dev/null || true
 fi
 update_libadwaita "$theme"
 
@@ -198,4 +208,4 @@ if command -v shopno-icon-accent > /dev/null; then
   shopno-icon-accent --auto || true
 fi
 
-echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper $(basename "$wallpaper")."
+echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper ${wallpaper:+$(basename "$wallpaper")}${wallpaper:-unchanged}."

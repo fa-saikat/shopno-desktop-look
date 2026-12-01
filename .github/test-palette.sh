@@ -17,7 +17,7 @@ xq -c xfwm4 -p /general/theme -n -t string -s Default
 KEY=/backdrop/screen0/monitorVirtual-1/workspace0/last-image
 xq -c xfce4-desktop -p "$KEY" -n -t string -s /usr/share/backgrounds/none.png
 
-shopno-palette-switcher | grep -q 'not a Shopno palette' || fail "show before switching"
+grep -q 'not a Shopno palette' <<< "$(shopno-palette-switcher)" || fail "show before switching"
 
 for p in padma krishnachura borsha; do
   for v in light dark; do
@@ -27,7 +27,7 @@ for p in padma krishnachura borsha; do
     expect xfwm4 /general/theme "$theme"
     expect xfce4-desktop "$KEY" "/usr/share/backgrounds/shopno-$p-$v.jpg"
     expect xfce4-desktop "${KEY%/last-image}/image-style" 5
-    shopno-palette-switcher | grep -qx "Palette: $p ($v)" || fail "show after $p $v"
+    grep -qx "Palette: $p ($v)" <<< "$(shopno-palette-switcher)" || fail "show after $p $v"
   done
 done
 

@@ -5,7 +5,9 @@
 #
 # By default it installs the six wallpaper themes: Padma, Krishnachura and
 # Borsha, each light and dark ("Padma", "Padma Dark", ...), with the
-# palette's colors and xfwm4 frames built in.
+# palette's colors and xfwm4 frames built in, plus "Wallpaper" and
+# "Wallpaper Dark": Padma's colors until shopno-accent-watcher gives them
+# the colors of the user's own wallpaper.
 #
 # --shopno installs Shopno / Shopno-Dark instead: the themes the tools in
 # tools/ (shopno-accent, shopno-palette, shopno-shell-mode) rewrite at
@@ -30,7 +32,7 @@ fi
 
 SASSC_OPT=('-M' '-t' 'expanded')
 
-PALETTES=(padma krishnachura borsha)
+PALETTES=(padma krishnachura borsha wallpaper)
 COLOR_VARIANTS=('' '-Dark')
 
 usage() {
@@ -39,7 +41,7 @@ Usage: $0 [OPTION]...
 
 OPTIONS:
   -d, --dest DIR          Destination directory (Default: $DEST_DIR)
-  -p, --palette NAME...   Palette(s) [padma|krishnachura|borsha] (Default: all)
+  -p, --palette NAME...   Palette(s) [padma|krishnachura|borsha|wallpaper] (Default: all)
   -c, --color VARIANT...  Color variant(s) [light|dark] (Default: both)
   -s, --shopno            Install Shopno / Shopno-Dark for the tools instead
   -l, --libadwaita        Link gtk-4.0 into ~/.config/gtk-4.0 for libadwaita
@@ -110,8 +112,9 @@ install_theme() {
   local THEME_DIR="$dest/$name"
 
   # Colors: the palette's, or the Padma defaults for Shopno.
+  # (Wallpaper starts with them too; its colors change at runtime.)
   local colors_dir="$SRC_DIR/colors"
-  [[ -n "$palette" ]] && colors_dir="$SRC_DIR/colors/palettes/$palette"
+  [[ -n "$palette" && "$palette" != wallpaper ]] && colors_dir="$SRC_DIR/colors/palettes/$palette"
 
   [[ -d "$THEME_DIR" ]] && rm -rf "${THEME_DIR:?}"
 
@@ -185,7 +188,7 @@ EOF
     cp -r "$SRC_DIR/colors/palettes" "$THEME_DIR/palettes"
     echo padma > "$THEME_DIR/palettes/current"
     local p pfile
-    for p in "${PALETTES[@]}"; do
+    for p in padma krishnachura borsha; do
       pfile="$SRC_DIR/colors/palettes/$p/colors${ELSE_DARK:+-dark}.css"
       python3 "$SRC_DIR/xfwm4/render.py" "$pfile" "$THEME_DIR/palettes/$p/xfwm4" --scale 1
       python3 "$SRC_DIR/xfwm4/render.py" "$pfile" "$THEME_DIR/palettes/$p/xfwm4-xhdpi" --scale 2

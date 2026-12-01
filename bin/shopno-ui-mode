@@ -20,14 +20,11 @@ Shopno Design System, shell modes:
   accent-taskbar color with white text.
 
 The colors are four named colors in each Shopno theme's gtk-3.0/shell.css.
-Running apps (the panel, notifications) only re-read theme files, so for the
-six themes in /usr/share/themes this builds per-user copies in
-~/.local/share/themes: symlinks to the installed theme, except shell.css.
-GTK uses them first, and toggling the theme name reloads them at once. They
-are rebuilt on every run (package updates flow through the symlinks) and
-removed again for the default (solid, plain taskbar). A Shopno theme you
-installed into ~/.local/share/themes yourself gets its shell.css rewritten
-in place instead.
+Running apps (the panel, notifications) only re-read theme files, so the
+mode writes ~/.config/shopno/shell.css and the shared per-user theme copies
+in ~/.local/share/themes (lib/shopno_overlay.py) point at it; toggling the
+theme name reloads them at once. The default (solid, plain taskbar) removes
+the file, and copies nothing else needs go with it.
 """
 
 import argparse
@@ -41,10 +38,6 @@ import time
 HOME = os.path.expanduser('~')
 CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME') or os.path.join(HOME, '.config')
 DATA_DIRS = [d for d in (os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share').split(':') if d]
-DATA_HOME = os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share')
-USER_THEMES = os.path.join(DATA_HOME, 'themes')
-THEMES = ['Padma', 'Padma Dark', 'Krishnachura', 'Krishnachura Dark', 'Borsha', 'Borsha Dark']
-OVERLAY_MARK = '.shopno-ui-mode'
 STATE_DIR = os.path.join(CONFIG_HOME, 'shopno')
 STATE = os.path.join(STATE_DIR, 'ui-mode.json')
 PICOM_CONF = os.path.join(STATE_DIR, 'picom.conf')
@@ -104,58 +97,31 @@ def mode_css(mode, accent_taskbar, picom):
     return css
 
 
-def system_theme(name):
-    """The installed theme directory (not under ~/.local/share/themes)."""
-    for d in DATA_DIRS:
-        p = os.path.join(d, 'themes', name)
-        if os.path.isfile(os.path.join(p, 'gtk-3.0', 'shell.css')):
-            return p
-    return None
-
-
-def build_overlay(user, system, css):
-    """~/.local/share/themes/<name>: symlinks to `system`, own shell.css."""
-    if os.path.isdir(user):
-        shutil.rmtree(user)
-    os.makedirs(os.path.join(user, 'gtk-3.0'))
-    for entry in os.listdir(system):
-        if entry != 'gtk-3.0':
-            os.symlink(os.path.join(system, entry), os.path.join(user, entry))
-    gtk3 = os.path.join(system, 'gtk-3.0')
-    for entry in os.listdir(gtk3):
-        if entry != 'shell.css':
-            os.symlink(os.path.join(gtk3, entry), os.path.join(user, 'gtk-3.0', entry))
-    with open(os.path.join(user, 'gtk-3.0', 'shell.css'), 'w') as f:
-        f.write(css)
-    with open(os.path.join(user, OVERLAY_MARK), 'w') as f:
-        f.write('Built by shopno-ui-mode from %s; removed with `shopno-ui-mode solid '
-                '--plain-taskbar`.\n' % system)
+def load_overlay():
+    """The shared per-user theme copies (lib/shopno_overlay.py)."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    for d in [os.path.join(here, '..', 'lib')] + [os.path.join(d, 'shopno', 'python') for d in DATA_DIRS]:
+        if os.path.isfile(os.path.join(d, 'shopno_overlay.py')):
+            sys.path.insert(0, d)
+            import shopno_overlay
+            return shopno_overlay
+    die('shopno_overlay.py not found (reinstall shopno-theme-tools)')
 
 
 def apply_colors(css):
-    """Give every Shopno theme this shell.css; css None restores the default.
-    Returns the theme names changed."""
-    changed = []
-    for name in THEMES:
-        user = os.path.join(USER_THEMES, name)
-        ours = os.path.exists(os.path.join(user, OVERLAY_MARK))
-        system = system_theme(name)
-        if os.path.isdir(user) and not ours:
-            # The user's own install (install.sh): rewrite its shell.css
-            shell = os.path.join(user, 'gtk-3.0', 'shell.css')
-            if os.path.isfile(shell) and not os.path.islink(shell):
-                with open(shell, 'w') as f:
-                    f.write(css if css is not None else mode_css('solid', False, False))
-                changed.append(name)
-            continue
-        if css is None:
-            if ours:
-                shutil.rmtree(user)
-                changed.append(name)
-        elif system:
-            build_overlay(user, system, css)
-            changed.append(name)
-    return changed
+    """Write the shell colors (None: back to the default) and update the
+    theme copies. Returns the theme names changed."""
+    overlay = load_overlay()
+    if css is None:
+        if os.path.exists(overlay.SHELL_CSS):
+            os.remove(overlay.SHELL_CSS)
+    else:
+        os.makedirs(os.path.dirname(overlay.SHELL_CSS), exist_ok=True)
+        with open(overlay.SHELL_CSS, 'w') as f:
+            f.write(css)
+    overlay.rebuild(overlay.GTK_THEMES)
+    # The copies point at shell.css, so every Shopno theme sees the change
+    return overlay.GTK_THEMES
 
 
 def reload_gtk(changed):

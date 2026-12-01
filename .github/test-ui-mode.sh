@@ -18,7 +18,7 @@ xset xsettings /Net/ThemeName Padma
 # 1. Glass colors: a copy of each theme with its own shell.css
 shopno-ui-mode glass --no-compositor > /dev/null
 for t in "${THEMES[@]}"; do
-  [[ -f "$U/$t/.shopno-ui-mode" ]] || fail "no copy of $t"
+  [[ -f "$U/$t/.shopno-overlay" ]] || fail "no copy of $t"
   grep -q '@define-color shopno_shell @shopno_bg_shell_glass;' "$U/$t/gtk-3.0/shell.css" || fail "$t not glass"
   grep -q 'window.csd.popup decoration' "$U/$t/gtk-3.0/shell.css" || fail "$t lacks the popup fix"
   [[ -L "$U/$t/gtk-3.0/gtk.css" && -e "$U/$t/gtk-3.0/gtk.css" ]] || fail "$t gtk.css not linked"
@@ -28,7 +28,7 @@ done
 # 2. Accent taskbar (mode kept from the state)
 shopno-ui-mode --accent-taskbar --no-compositor > /dev/null
 grep -q 'shopno_taskbar alpha(@shopno_accent_taskbar' "$U/Padma/gtk-3.0/shell.css" || fail "no accent taskbar"
-shopno-ui-mode | grep -qx 'UI mode: glass, accent taskbar' || fail "status"
+grep -qx 'UI mode: glass, accent taskbar' <<< "$(shopno-ui-mode)" || fail "status"
 
 # 3. Solid accent: copies stay, solid shell
 shopno-ui-mode solid --no-compositor > /dev/null
@@ -43,7 +43,7 @@ for t in "${THEMES[@]}"; do [[ ! -e "$U/$t" ]] || fail "copy of $t left"; done
 # 5. A theme the user installed in ~/.local/share/themes: rewritten in place, kept
 mkdir -p "$U"; cp -r /usr/share/themes/Borsha "$U/Borsha"
 shopno-ui-mode glass --no-compositor > /dev/null
-[[ ! -e "$U/Borsha/.shopno-ui-mode" ]] || fail "user's Borsha replaced"
+[[ ! -e "$U/Borsha/.shopno-overlay" ]] || fail "user's Borsha replaced"
 grep -q 'shopno_bg_shell_glass' "$U/Borsha/gtk-3.0/shell.css" || fail "user's Borsha not glass"
 shopno-ui-mode solid --plain-taskbar --no-compositor > /dev/null
 [[ -d "$U/Borsha" ]] || fail "user's Borsha deleted"

@@ -25,11 +25,11 @@ jobs:
 
       - name: Check the tools
         run: |
-          for f in bin/shopno-icon-accent bin/shopno-ui-mode tools/shopno-accent tools/shopno-shell-mode src/xfwm4/render.py src/gtk-2.0/recolor.py src/gtk/libadwaita.py \
+          for f in bin/shopno-icon-accent bin/shopno-ui-mode bin/shopno-accent-watcher lib/shopno_overlay.py tools/shopno-accent tools/shopno-shell-mode src/xfwm4/render.py src/gtk-2.0/recolor.py src/gtk/libadwaita.py \
                    src/colors/make-palettes.py; do
             python3 -m py_compile "$f"
           done
-          for f in install.sh parse-sass.sh bin/shopno-palette-switcher tools/shopno-palette tools/*.sh release/*.sh; do
+          for f in install.sh install-tools.sh parse-sass.sh bin/shopno-palette-switcher tools/shopno-palette tools/*.sh release/*.sh; do
             bash -n "$f"
           done
 

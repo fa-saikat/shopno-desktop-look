@@ -17,6 +17,7 @@ One per wallpaper, each light and dark:
 | `Padma`, `Padma Dark` | teal | `shopno-padma-{light,dark}.jpg` |
 | `Krishnachura`, `Krishnachura Dark` | orange | `shopno-krishnachura-{light,dark}.jpg` |
 | `Borsha`, `Borsha Dark` | blue | `shopno-borsha-{light,dark}.jpg` |
+| `Wallpaper`, `Wallpaper Dark` | from your wallpaper | any |
 
 Each covers GTK 2, 3 and 4, xfwm4 and labwc. Pick one in Settings ›
 Appearance and Window Manager, or:
@@ -73,6 +74,34 @@ ln -sf "/usr/share/themes/Padma/gtk-4.0/libadwaita.css" ~/.config/gtk-4.0/gtk.cs
 With GTK 4.18 (Debian 13, Ubuntu 24.04) it changes the accent, in light and
 dark mode; GTK 4.20 and later also tint libadwaita's surfaces to match.
 
+### Colors from your own wallpaper
+
+`Wallpaper` and `Wallpaper Dark` take their colors from whatever wallpaper
+is set. Select one (in Appearance, or `shopno-palette-switcher wallpaper`,
+which keeps your wallpaper) and `shopno-accent-watcher` does the rest:
+
+- It picks the wallpaper's characteristic hue (by coverage and
+  colorfulness), tunes a light and a dark accent to 4.5:1 on the window
+  color, and tints the surfaces 4–8% toward the hue. The shipped
+  wallpapers get their palette's exact colors; a wallpaper with no clear
+  color gets Padma's.
+- It writes the colors, the window frames (1x and 2x), GTK 2's colors and
+  images, and `libadwaita.css` to `~/.local/share/shopno/wallpaper-theme`,
+  points the per-user copies of the Wallpaper themes at them (the same
+  copies UI mode uses), recolors the folder icons and reloads the themes.
+- It runs as the systemd user service `shopno-accent-watcher.service`,
+  enabled for everyone, which follows wallpaper and theme changes and does
+  nothing while another theme is selected. It restarts if it stops, and
+  catches changes made while it was down. Plain Xfce sessions start it
+  from an XDG autostart entry.
+
+```sh
+shopno-accent-watcher                 # apply once, from the current wallpaper
+shopno-accent-watcher --dry-run       # print the colors it would use
+shopno-accent-watcher --status
+systemctl --user mask shopno-accent-watcher.service   # never run it
+```
+
 ### UI mode: solid or glass
 
 `shopno-ui-mode` switches the panel, menus and notifications between solid
@@ -122,12 +151,11 @@ One source builds several packages, so each part can be installed alone:
 | package | installs |
 |---|---|
 | `shopno-desktop-look` | metapackage: installs the two below |
-| `shopno-gtk-themes` | the six themes and their six `HiDPI` window frames in `/usr/share/themes` |
+| `shopno-gtk-themes` | the eight themes (six palettes, `Wallpaper`, `Wallpaper Dark`) and their `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
-| `shopno-theme-tools` | `shopno-palette-switcher`, `shopno-icon-accent`, `shopno-ui-mode` (recommended by the metapackage) |
+| `shopno-theme-tools` | `shopno-palette-switcher`, `shopno-icon-accent`, `shopno-ui-mode`, `shopno-accent-watcher` (recommended by the metapackage) |
 
-The accent from your own wallpaper joins `shopno-theme-tools` later
-([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13));
+`install-tools.sh` installs the tools' files for every package;
 Kvantum themes will be a package of their own.
 
 GitHub CI (`.github/workflows/packages.yml`) builds and test-installs them
@@ -186,12 +214,10 @@ rendered from the same files at install time.
 
 ## Older tools (test bundle)
 
-These are the older tools the VM test bundle uses. The packaged ones are
-in `bin/`: `shopno-palette-switcher` (replaces `tools/shopno-palette`),
-`shopno-icon-accent` (the folder recolor from `tools/shopno-accent`) and
-`shopno-ui-mode` (replaces `tools/shopno-shell-mode`). The accent from your
-own wallpaper is still only here
-([#13](https://github.com/fa-saikat/shopno-desktop-look/issues/13)). They work
+These are the older tools the VM test bundle uses. The packaged ones in
+`bin/` replace them: `shopno-palette-switcher` (`tools/shopno-palette`),
+`shopno-icon-accent` and `shopno-accent-watcher` (`tools/shopno-accent`) and
+`shopno-ui-mode` (`tools/shopno-shell-mode`). They work
 on the `Shopno` / `Shopno-Dark` themes from `./install.sh --shopno`
 (plus `Shopno-xhdpi`, `Shopno-Dark-xhdpi` for 2x window frames).
 

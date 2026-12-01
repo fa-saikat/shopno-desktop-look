@@ -22,7 +22,7 @@ Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK
 and xfwm4 themes, light and dark, and their wallpapers.
 
 %package -n shopno-gtk-themes
-Summary:        Padma, Krishnachura and Borsha GTK and xfwm4 themes
+Summary:        Padma, Krishnachura, Borsha and Wallpaper GTK and xfwm4 themes
 Recommends:     gtk-murrine-engine
 
 %description -n shopno-gtk-themes
@@ -44,8 +44,11 @@ They match the Padma, Krishnachura and Borsha themes in shopno-gtk-themes.
 Summary:        Tools for the ShopnoOS desktop look
 Requires:       shopno-gtk-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
+Requires:       gdk-pixbuf2
 Requires:       picom
 Requires:       python3
+Requires:       python3-cairo
+Requires:       python3-gobject
 Requires:       systemd
 Requires:       xfconf
 Requires:       xrandr
@@ -64,6 +67,10 @@ shopno-ui-mode switches the panel, menus and notifications between solid
 and glass (translucent, blurred by picom as a systemd user service), with
 an optional taskbar in the palette's deep accent.
 
+shopno-accent-watcher gives the Wallpaper theme the colors of the user's
+own wallpaper and follows wallpaper changes, as a systemd user service
+that is idle unless the Wallpaper theme is selected.
+
 %prep
 %autosetup
 
@@ -74,11 +81,7 @@ an optional taskbar in the palette's deep accent.
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
-install -Dm755 -t %{buildroot}%{_bindir} bin/shopno-palette-switcher bin/shopno-icon-accent \
-  bin/shopno-ui-mode
-install -Dm644 src/picom/picom-blur.conf %{buildroot}%{_datadir}/shopno/picom.conf
-install -Dm644 -t %{buildroot}%{_userunitdir} src/systemd/shopno-picom.service
-install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/autostart src/autostart/shopno-picom.desktop
+./install-tools.sh %{buildroot}
 
 %files
 %license COPYING
@@ -98,6 +101,10 @@ install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/autostart src/autostart/shopno-
 %{_datadir}/themes/Krishnachura\ Dark\ HiDPI
 %{_datadir}/themes/Borsha\ HiDPI
 %{_datadir}/themes/Borsha\ Dark\ HiDPI
+%{_datadir}/themes/Wallpaper
+%{_datadir}/themes/Wallpaper\ Dark
+%{_datadir}/themes/Wallpaper\ HiDPI
+%{_datadir}/themes/Wallpaper\ Dark\ HiDPI
 
 %files -n shopno-wallpapers
 %license COPYING
@@ -108,10 +115,14 @@ install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/autostart src/autostart/shopno-
 %{_bindir}/shopno-palette-switcher
 %{_bindir}/shopno-icon-accent
 %{_bindir}/shopno-ui-mode
-%dir %{_datadir}/shopno
-%{_datadir}/shopno/picom.conf
+%{_bindir}/shopno-accent-watcher
+%{_datadir}/shopno
 %{_userunitdir}/shopno-picom.service
+%{_userunitdir}/shopno-accent-watcher.service
+%dir %{_userunitdir}/graphical-session.target.wants
+%{_userunitdir}/graphical-session.target.wants/shopno-accent-watcher.service
 %config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-picom.desktop
+%config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-accent-watcher.desktop
 
 %changelog
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1

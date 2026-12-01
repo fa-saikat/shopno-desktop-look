@@ -31,11 +31,15 @@ Depends:
  ${misc:Depends},
 Recommends:
  gtk2-engines-murrine,
-Description: Padma, Krishnachura and Borsha GTK and xfwm4 themes
+Description: Padma, Krishnachura, Borsha and Wallpaper GTK and xfwm4 themes
  The ShopnoOS desktop themes, each in light and dark: Padma, Padma Dark,
  Krishnachura, Krishnachura Dark, Borsha and Borsha Dark. Each theme
  covers GTK 2, 3 and 4 and xfwm4, with 4px corners and an accent color
  and surface tint taken from its matching wallpaper.
+ .
+ Wallpaper and Wallpaper Dark start with Padma's colors and take the
+ colors of the user's own wallpaper with shopno-accent-watcher
+ (shopno-theme-tools).
  .
  Based on the Fluent GTK theme by vinceliuice.
 
@@ -52,8 +56,11 @@ Architecture: all
 Depends:
  shopno-gtk-themes (= ${binary:Version}),
  shopno-wallpapers (= ${binary:Version}),
+ gir1.2-gdkpixbuf-2.0,
  picom,
  python3,
+ python3-cairo,
+ python3-gi,
  systemd,
  x11-xserver-utils,
  xfconf,
@@ -72,3 +79,7 @@ Description: Tools for the ShopnoOS desktop look
  shopno-ui-mode switches the panel, menus and notifications between solid
  and glass (translucent, blurred by picom as a systemd user service), with
  an optional taskbar in the palette's deep accent.
+ .
+ shopno-accent-watcher gives the Wallpaper theme the colors of the user's
+ own wallpaper and follows wallpaper changes, as a systemd user service
+ that is idle unless the Wallpaper theme is selected.
