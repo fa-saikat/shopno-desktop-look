@@ -1,5 +1,5 @@
 Name:           shopno-desktop-look
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        ShopnoOS desktop look (metapackage)
 
@@ -125,6 +125,20 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-accent-watcher.desktop
 
 %changelog
+* Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.3.0-1
+- New package shopno-theme-tools, recommended by shopno-desktop-look.
+- shopno-palette-switcher: switch the GTK theme, window frames and wallpaper
+  together (#12).
+- shopno-icon-accent: folder icons of the current icon pack in the theme's
+  accent; the palette switcher runs it after each switch unless turned off
+  (#14).
+- shopno-ui-mode: solid or glass panel, menus and notifications, optional
+  accent taskbar; glass runs picom as the systemd user service
+  shopno-picom.service (#15).
+- Wallpaper and Wallpaper Dark themes, whose colors follow the user's own
+  wallpaper through shopno-accent-watcher, a systemd user service enabled
+  for everyone and idle unless a Wallpaper theme is selected (#13).
+
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.2.0-1
 - Add 2x window frames: a window-manager-only "<theme> HiDPI" theme for each
   of the six themes (#10).
