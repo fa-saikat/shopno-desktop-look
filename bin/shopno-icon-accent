@@ -399,7 +399,9 @@ def main():
     if changed_any:
         reload_icons(icon_theme)
     if failed:
-        print('shopno-icon-accent: %s' % failed, file=sys.stderr)
+        # Called by another tool, only say what the user can act on
+        if not a.auto or 'install it in' in failed:
+            print('shopno-icon-accent: %s' % failed, file=sys.stderr)
         return 0 if a.auto else 1
     say('folders follow %s (%s)' % (accent, gtk_theme if not a.accent else 'given color'))
     return 0

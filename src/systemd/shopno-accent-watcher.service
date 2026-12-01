@@ -1,0 +1,14 @@
+[Unit]
+Description=Colors from the wallpaper for the Shopno Wallpaper theme
+Documentation=https://github.com/fa-saikat/shopno-desktop-look
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Idle unless the Wallpaper or Wallpaper Dark theme is selected
+ExecStart=/usr/bin/shopno-accent-watcher --watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

@@ -2,7 +2,7 @@
 # Checks installed shopno-desktop-look packages: the metapackage,
 # shopno-gtk-themes (the six themes), shopno-wallpapers and
 # shopno-theme-tools (shopno-palette-switcher, shopno-icon-accent,
-# shopno-ui-mode), and nothing else.
+# shopno-ui-mode, shopno-accent-watcher), and nothing else.
 set -euo pipefail
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -17,7 +17,7 @@ for pkg in shopno-desktop-look shopno-gtk-themes shopno-wallpapers shopno-theme-
   fi
 done
 
-for theme in Padma Krishnachura Borsha; do
+for theme in Padma Krishnachura Borsha Wallpaper; do
   for name in "$theme" "$theme Dark"; do
     dir="/usr/share/themes/$name"
     test -f "$dir/index.theme"
@@ -33,7 +33,7 @@ for theme in Padma Krishnachura Borsha; do
 done
 
 # 2x window frames: window-manager-only themes, so no GTK directories
-for theme in Padma Krishnachura Borsha; do
+for theme in Padma Krishnachura Borsha Wallpaper; do
   for name in "$theme HiDPI" "$theme Dark HiDPI"; do
     test -f "/usr/share/themes/$name/xfwm4/themerc" || fail "missing: $name"
     [[ ! -e "/usr/share/themes/$name/gtk-3.0" ]] || fail "$name has GTK files"
@@ -41,14 +41,14 @@ for theme in Padma Krishnachura Borsha; do
 done
 
 count() { local n=0 f; for f in "$@"; do [[ -e "$f" ]] && n=$((n + 1)); done; echo "$n"; }
-[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha}{,\ Dark}) == 6 ]] || fail "not 6 themes"
-[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha}{,\ Dark}\ HiDPI) == 6 ]] || fail "not 6 HiDPI frame themes"
+[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Wallpaper}{,\ Dark}) == 8 ]] || fail "not 8 themes"
+[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Wallpaper}{,\ Dark}\ HiDPI) == 8 ]] || fail "not 8 HiDPI frame themes"
 [[ $(count /usr/share/backgrounds/shopno-*.jpg) == 6 ]] || fail "not 6 wallpapers"
 # Nothing from the tools' own themes (install.sh --shopno)
 [[ $(count /usr/share/themes/Shopno*) == 0 ]] || fail "Shopno tool themes installed"
 # The packaged tools, nothing else
 tools=(/usr/bin/shopno-*)
-[[ "${tools[*]}" == "/usr/bin/shopno-icon-accent /usr/bin/shopno-palette-switcher /usr/bin/shopno-ui-mode" ]] \
+[[ "${tools[*]}" == "/usr/bin/shopno-accent-watcher /usr/bin/shopno-icon-accent /usr/bin/shopno-palette-switcher /usr/bin/shopno-ui-mode" ]] \
   || fail "unexpected tools: ${tools[*]}"
 # UI mode: picom config, user unit (not enabled for anyone), autostart fallback
 [[ -f /usr/share/shopno/picom.conf ]] || fail "no picom.conf"
@@ -58,4 +58,15 @@ if compgen -G '/etc/systemd/user/*.wants/shopno-picom.service' > /dev/null; then
   fail "shopno-picom.service enabled globally"
 fi
 command -v picom > /dev/null || fail "picom not installed"
-echo "shopno-desktop-look: 4 packages, 6 themes (+6 HiDPI frames) and 6 wallpapers installed"
+# Accent watcher: its service enabled for everyone, the shared copy builder,
+# the build scripts it runs, its autostart fallback
+[[ -L /usr/lib/systemd/user/graphical-session.target.wants/shopno-accent-watcher.service && \
+   -f /usr/lib/systemd/user/graphical-session.target.wants/shopno-accent-watcher.service ]] \
+  || fail "shopno-accent-watcher.service not enabled"
+[[ ! -e /usr/lib/systemd/user/graphical-session.target.wants/shopno-picom.service ]] || fail "picom enabled"
+for f in python/shopno_overlay.py build/xfwm4/render.py build/gtk/libadwaita.py build/gtk-2.0/recolor.py \
+         build/gtk-2.0/gtkrc build/gtk-2.0/assets-folder/assets/checkbox-checked.png; do
+  [[ -f "/usr/share/shopno/$f" ]] || fail "missing /usr/share/shopno/$f"
+done
+[[ -f /etc/xdg/autostart/shopno-accent-watcher.desktop ]] || fail "no watcher autostart entry"
+echo "shopno-desktop-look: 4 packages, 8 themes (+8 HiDPI frames) and 6 wallpapers installed"

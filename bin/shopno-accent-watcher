@@ -1,0 +1,689 @@
+#!/usr/bin/env python3
+"""shopno-accent-watcher: the Wallpaper theme takes its colors from your wallpaper.
+
+    shopno-accent-watcher                  apply once, from the current wallpaper
+    shopno-accent-watcher --image FILE     apply from FILE instead
+    shopno-accent-watcher --watch          keep running and follow wallpaper and
+                                           theme changes (shopno-accent-watcher.service)
+    shopno-accent-watcher --dry-run        print the colors; write nothing
+    shopno-accent-watcher --status         show what was applied
+
+The "Wallpaper" and "Wallpaper Dark" themes (shopno-gtk-themes) start with
+Padma's colors. While one of them is selected, this takes the wallpaper's
+characteristic hue (scored by coverage and colorfulness), tunes a light and
+a dark accent to 4.5:1 on the window color, tints the surfaces 4-8% toward
+the hue, and writes:
+
+  ~/.local/share/shopno/wallpaper-theme/   colors.css, colors-dark.css, the
+      xfwm4 frames at 1x and 2x, GTK 2's gtkrc and images, libadwaita.css
+
+which the per-user theme copies (lib/shopno_overlay.py, shared with
+shopno-ui-mode) point at. Then it recolors the folder icons
+(shopno-icon-accent --auto) and reloads the themes. The shipped wallpapers
+(shopno-padma-light.jpg, ...) get their palette's exact colors instead, and
+a wallpaper with no clear color gets Padma's.
+
+With any other GTK theme selected, it does nothing.
+"""
+
+import argparse
+import json
+import math
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+HOME = os.path.expanduser('~')
+CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME') or os.path.join(HOME, '.config')
+DATA_DIRS = [d for d in (os.environ.get('XDG_DATA_DIRS') or '/usr/local/share:/usr/share').split(':') if d]
+STATE = os.path.join(CONFIG_HOME, 'shopno', 'accent-watcher.json')
+PALETTE_RE = re.compile(r'^shopno-(padma|krishnachura|borsha)-(light|dark)\.\w+$')
+HERE = os.path.dirname(os.path.realpath(__file__))
+
+VERBOSE = False
+
+
+def log(*a):
+    if VERBOSE:
+        print(*a, file=sys.stderr)
+
+
+# ===================================================================== color
+
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def linear_to_srgb(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def rgb_to_oklab(rgb):
+    r, g, b = (srgb_to_linear(c) for c in rgb)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = (math.copysign(abs(v) ** (1 / 3), v) for v in (l, m, s))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def oklab_to_linear(lab):
+    L, a, b = lab
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def rgb_to_oklch(rgb):
+    L, a, b = rgb_to_oklab(rgb)
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def oklch_to_rgb(L, C, h):
+    """OKLCH -> sRGB, reducing chroma until the color fits the gamut."""
+    hr = math.radians(h)
+    for _ in range(40):
+        lin = oklab_to_linear((L, C * math.cos(hr), C * math.sin(hr)))
+        if all(-1e-4 <= c <= 1 + 1e-4 for c in lin):
+            return tuple(min(1.0, max(0.0, linear_to_srgb(max(0.0, c)))) for c in lin)
+        C *= 0.92
+    lin = oklab_to_linear((L, 0, 0))
+    return tuple(min(1.0, max(0.0, linear_to_srgb(max(0.0, c)))) for c in lin)
+
+
+def hex_to_rgb(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def rgb_to_hex(rgb):
+    return '#%02x%02x%02x' % tuple(round(c * 255) for c in rgb)
+
+
+def luminance(rgb):
+    r, g, b = (srgb_to_linear(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def load_pixels(path, size=96):
+    import gi
+    gi.require_version('GdkPixbuf', '2.0')
+    from gi.repository import GdkPixbuf
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True)
+    w, h, n, stride = pb.get_width(), pb.get_height(), pb.get_n_channels(), pb.get_rowstride()
+    data = pb.get_pixels()
+    px = []
+    for y in range(h):
+        row = y * stride
+        for x in range(w):
+            i = row + x * n
+            if n == 4 and data[i + 3] < 128:
+                continue
+            px.append((data[i] / 255, data[i + 1] / 255, data[i + 2] / 255))
+    return px
+
+
+def source_color(pixels):
+    """Pick the wallpaper's characteristic hue.
+
+    Same idea as Material's scorer: a hue wins by covering a lot of the
+    image (counting its +-15 degree neighbourhood) and by being colorful.
+    Returns (hue, chroma, lightness) or None for a near-grey image.
+    """
+    bins = 72                      # 5 degrees each
+    count = [0] * bins
+    chroma_sum = [0.0] * bins
+    samples = [[] for _ in range(bins)]
+    total = 0
+    for rgb in pixels:
+        L, C, h = rgb_to_oklch(rgb)
+        total += 1
+        if C < 0.025 or L < 0.12 or L > 0.97:
+            continue
+        b = int(h / 5) % bins
+        count[b] += 1
+        chroma_sum[b] += C
+        samples[b].append((h, C, L))
+    if not total:
+        return None
+
+    best, best_score = None, -1e9
+    for b in range(bins):
+        if not count[b]:
+            continue
+        excited = sum(count[(b + d) % bins] for d in range(-3, 4)) / total
+        chroma = chroma_sum[b] / count[b]
+        if excited < 0.03 or chroma < 0.03:
+            continue
+        target = 0.12
+        score = excited * 70 + (chroma - target) * 400 * (0.3 if chroma > target else 0.1)
+        if score > best_score:
+            best, best_score = b, score
+    if best is None:
+        return None
+
+    window = [s for d in (-1, 0, 1) for s in samples[(best + d) % bins]]
+    sx = sum(C * math.cos(math.radians(h)) for h, C, _ in window)
+    sy = sum(C * math.sin(math.radians(h)) for h, C, _ in window)
+    hue = math.degrees(math.atan2(sy, sx)) % 360
+    chromas = sorted(C for _, C, _ in window)
+    chroma = chromas[int(len(chromas) * 0.8)]
+    light = sorted(L for _, _, L in window)[len(window) // 2]
+    log('source: hue %.1f chroma %.3f lightness %.2f (score %.1f, %d px)'
+        % (hue, chroma, light, best_score, len(window)))
+    return hue, chroma, light
+
+
+# ==================================================================== tokens
+
+# Padma is the reference: its surfaces and text are already tinted; other
+# hues reuse their lightness and chroma at the wallpaper's hue.
+PADMA = {
+    'light': {
+        'bg_shell': '#e9f1ee', 'bg_sidebar': '#e6efec', 'bg_window': '#f4f8f7',
+        'bg_field': '#ffffff', 'ink': '#15201f', 'ink_muted': '#4a5755',
+        'ink_disabled': '#8a9694', 'line_strong': '#7d8a88',
+        'glass': '#edf6f3', 'shadow': '#101817',
+    },
+    'dark': {
+        'bg_shell': '#1b2928', 'bg_sidebar': '#101918', 'bg_window': '#152120',
+        'bg_field': '#1e2b2a', 'ink': '#e9efee', 'ink_muted': '#a9b6b4',
+        'ink_disabled': '#66726f', 'line_strong': '#6e7c7a',
+        'glass': '#121e1c', 'shadow': '#000000',
+    },
+}
+FIXED = {
+    'light': {
+        'bg_hover': 'rgba(0, 0, 0, 0.05)', 'bg_pressed': 'rgba(0, 0, 0, 0.09)',
+        'line': 'rgba(0, 0, 0, 0.10)', 'line_highlight': 'rgba(255, 255, 255, 0.70)',
+        'success': '#15803d', 'warning': '#b45309', 'danger': '#b91c1c',
+        'glass_alpha': 0.70,
+    },
+    'dark': {
+        'bg_hover': 'rgba(255, 255, 255, 0.06)', 'bg_pressed': 'rgba(255, 255, 255, 0.10)',
+        'line': 'rgba(255, 255, 255, 0.09)', 'line_highlight': 'rgba(255, 255, 255, 0.07)',
+        'success': '#4ade80', 'warning': '#fbbf24', 'danger': '#f87171',
+        'glass_alpha': 0.66,
+    },
+}
+
+
+def tint(hexcolor, hue, strength):
+    """Move a Padma token to `hue`, scaling its tint by `strength`."""
+    L, C, _ = rgb_to_oklch(hex_to_rgb(hexcolor))
+    return oklch_to_rgb(L, C * strength, hue)
+
+
+def accent_light(hue, chroma, bg):
+    """Brightest accent that still gives 4.5:1 on bg-window and with white."""
+    white = (1.0, 1.0, 1.0)
+    L = 0.75
+    while L > 0.2:
+        rgb = oklch_to_rgb(L, chroma, hue)
+        if contrast(rgb, bg) >= 4.6 and contrast(white, rgb) >= 4.6:
+            return rgb, L
+        L -= 0.005
+    return oklch_to_rgb(0.2, chroma, hue), 0.2
+
+
+def accent_dark(hue, chroma, bg, on):
+    """A light accent (dark theme); the design palettes sit at ~0.78-0.86."""
+    L = 0.82
+    while L < 0.97:
+        rgb = oklch_to_rgb(L, chroma, hue)
+        if contrast(rgb, bg) >= 4.6 and contrast(on, rgb) >= 4.6:
+            return rgb, L
+        L += 0.005
+    return oklch_to_rgb(0.97, chroma, hue), 0.97
+
+
+def build_tokens(hue, chroma):
+    """Both variants' tokens for a source hue/chroma."""
+    # Any wallpaper with a clear color gets Padma's full tint (4-8%);
+    # only near-grey ones get less. Fully grey ones never get here.
+    strength = max(0.6, min(1.0, chroma / 0.05))
+    out = {}
+    for mode in ('light', 'dark'):
+        p, f = PADMA[mode], FIXED[mode]
+        t = {k: tint(v, hue, strength) for k, v in p.items()}
+        if mode == 'light':
+            t['bg_field'] = (1.0, 1.0, 1.0)
+            # Accents are more saturated than the (usually soft) wallpaper;
+            # the gamut mapping trims hues that can't reach this chroma.
+            ca = max(0.13, min(0.19, chroma * 1.6))
+            acc, L = accent_light(hue, ca, t['bg_window'])
+            t['accent'] = acc
+            t['accent_hover'] = oklch_to_rgb(L - 0.07, ca * 0.95, hue)
+            t['on_accent'] = (1.0, 1.0, 1.0)
+            t['accent_soft'] = oklch_to_rgb(0.915, min(0.045, ca * 0.3), hue)
+        else:
+            t['on_accent'] = oklch_to_rgb(0.17, 0.012 * strength, hue)
+            ca = max(0.11, min(0.14, chroma * 1.3))
+            acc, L = accent_dark(hue, ca, t['bg_window'], t['on_accent'])
+            t['accent'] = acc
+            t['accent_hover'] = oklch_to_rgb(min(0.96, L + 0.06), ca * 0.75, hue)
+            t['accent_soft'] = oklch_to_rgb(0.33, min(0.05, ca * 0.4), hue)
+        # Accent taskbar: a deep tone of the accent hue, the same in both
+        # variants, with white text (Padma's #0b4a45 sits at ~0.38).
+        t['accent_taskbar'] = oklch_to_rgb(0.38, max(0.07, min(0.14, chroma * 1.2)), hue)
+        t['on_accent_taskbar'] = (1.0, 1.0, 1.0)
+        t.update({k: v for k, v in f.items() if k != 'glass_alpha'})
+        t['glass_alpha'] = f['glass_alpha']
+        out[mode] = t
+    return out
+
+
+def check(tokens):
+    """Contrast pairs the design system requires. Returns a list of problems."""
+    problems = []
+    for mode, t in tokens.items():
+        pairs = [('accent', 'bg_window', 4.5), ('on_accent', 'accent', 4.5),
+                 ('ink', 'bg_window', 4.5), ('ink_muted', 'bg_window', 4.5),
+                 ('ink', 'accent_soft', 4.5), ('line_strong', 'bg_window', 3.0),
+                 ('on_accent_taskbar', 'accent_taskbar', 4.5)]
+        for a, b, need in pairs:
+            r = contrast(t[a], t[b])
+            if r < need:
+                problems.append('%s: %s on %s is %.2f:1 (needs %.1f)' % (mode, a, b, r, need))
+    return problems
+
+
+def tokens_css(t, mode, source):
+    def c(k):
+        return rgb_to_hex(t[k]) if isinstance(t[k], tuple) else t[k]
+    g = t['glass']
+    glass = 'rgba(%d, %d, %d, %.2f)' % (round(g[0] * 255), round(g[1] * 255),
+                                        round(g[2] * 255), t['glass_alpha'])
+    s = t['shadow']
+    shadow = 'rgb(%d, %d, %d)' % tuple(round(v * 255) for v in s)
+    rows = [
+        ('Live tokens', ['accent', 'accent_hover', 'on_accent', 'accent_soft']),
+        ('Accent taskbar (optional shell mode)', ['accent_taskbar', 'on_accent_taskbar']),
+        ('Surfaces (tinted toward the wallpaper hue)',
+         ['bg_shell', 'bg_shell_glass', 'bg_sidebar', 'bg_window', 'bg_field',
+          'bg_hover', 'bg_pressed']),
+        ('Text', ['ink', 'ink_muted', 'ink_disabled']),
+        ('Lines', ['line', 'line_strong', 'line_highlight']),
+        ('Status', ['success', 'warning', 'danger']),
+        ('Elevation shadow base; the theme applies the per-level alpha.', ['shadow']),
+    ]
+    lines = ['/* Shopno named colors, %s. Written by shopno-accent-watcher from' % mode,
+             ' * %s */' % source, '']
+    for title, keys in rows:
+        lines.append('/* %s */' % title)
+        for k in keys:
+            v = glass if k == 'bg_shell_glass' else shadow if k == 'shadow' else c(k)
+            lines.append('@define-color shopno_%s %s;' % (k, v))
+        lines.append('')
+    return '\n'.join(lines)
+
+def xfconf(*args):
+    try:
+        r = subprocess.run(['xfconf-query'] + list(args), capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def monitor_names():
+    try:
+        out = subprocess.run(['xrandr', '--listmonitors'], capture_output=True,
+                             text=True).stdout
+    except FileNotFoundError:
+        return []
+    return [line.split()[-1] for line in out.splitlines()[1:] if line.strip()]
+
+
+def current_wallpaper():
+    props = xfconf('-c', 'xfce4-desktop', '-l') or ''
+    props = sorted(p for p in props.split() if p.endswith('/last-image'))
+    # Prefer the keys xfdesktop actually uses (named after a connected
+    # output, primary first), workspace0 first; legacy monitor0 keys last.
+    monitors = monitor_names()
+
+    def rank(p):
+        m = re.search(r'/monitor([^/]+)/', p)
+        name = m.group(1) if m else ''
+        mi = monitors.index(name) if name in monitors else len(monitors)
+        return (mi, 'workspace0' not in p, p)
+    props.sort(key=rank)
+    for p in props:
+        v = xfconf('-c', 'xfce4-desktop', '-p', p)
+        if v and os.path.isfile(v):
+            return v
+    return None
+
+
+
+def monitor(channel, events):
+    """Feed (channel, property) for every change on an xfconf channel."""
+    while True:
+        try:
+            proc = subprocess.Popen(['xfconf-query', '-c', channel, '-m'],
+                                    stdout=subprocess.PIPE, text=True)
+        except FileNotFoundError:
+            events.put(('error', 'xfconf-query not found'))
+            return
+        for line in proc.stdout:
+            if line.startswith('Start monitoring'):
+                events.put(('ready', channel))     # connected: no change missed from here
+            elif line.strip():
+                events.put((channel, line.split(':', 1)[-1].strip()))
+        proc.wait()
+        time.sleep(2)              # xfconfd restarted; reconnect
+
+
+
+# ===================================================================== tools
+
+def find_dir(marker, *candidates):
+    """The first candidate directory that holds `marker` (a relative path)."""
+    for c in candidates:
+        if os.path.isfile(os.path.join(c, marker)):
+            return c
+    return None
+
+
+def load_overlay():
+    d = find_dir('shopno_overlay.py', os.path.join(HERE, '..', 'lib'),
+                 *[os.path.join(x, 'shopno', 'python') for x in DATA_DIRS])
+    if d is None:
+        sys.exit('shopno-accent-watcher: shopno_overlay.py not found (reinstall shopno-theme-tools)')
+    sys.path.insert(0, d)
+    import shopno_overlay
+    return shopno_overlay
+
+
+def build_dir():
+    """The theme build scripts: the repository's src/ or the installed copy."""
+    d = find_dir(os.path.join('xfwm4', 'render.py'), os.path.join(HERE, '..', 'src'),
+                 *[os.path.join(x, 'shopno', 'build') for x in DATA_DIRS])
+    if d is None:
+        sys.exit('shopno-accent-watcher: the theme build scripts are missing (reinstall shopno-theme-tools)')
+    return d
+
+
+def installed_theme(name):
+    for d in DATA_DIRS:
+        p = os.path.join(d, 'themes', name, 'gtk-3.0')
+        if os.path.isfile(os.path.join(p, 'colors.css')):
+            return p
+    return None
+
+
+def palette_css(palette):
+    """The fixed colors of a shipped palette, from its installed theme."""
+    gtk = installed_theme(palette.capitalize())
+    if gtk is None:
+        return None
+    css = {}
+    for mode, f in (('light', 'colors.css'), ('dark', 'colors-dark.css')):
+        with open(os.path.join(gtk, f)) as fh:
+            css[mode] = fh.read()
+    return css
+
+
+# ===================================================================== apply
+
+def compute(image):
+    """Returns (css {'light','dark'}, info)."""
+    m = PALETTE_RE.match(os.path.basename(image))
+    if m:
+        css = palette_css(m.group(1))
+        if css:
+            return css, {'mode': 'palette', 'palette': m.group(1)}
+    src = source_color(load_pixels(image))
+    if src is None:
+        css = palette_css('padma')
+        if css:
+            return css, {'mode': 'fallback', 'palette': 'padma',
+                         'reason': 'no clear color in the wallpaper'}
+        src = (180.0, 0.10, 0.5)
+    hue, chroma, _ = src
+    tokens = build_tokens(hue, chroma)
+    info = {'mode': 'extracted', 'hue': round(hue, 1), 'chroma': round(chroma, 3),
+            'accent_light': rgb_to_hex(tokens['light']['accent']),
+            'accent_dark': rgb_to_hex(tokens['dark']['accent']),
+            'contrast': {mo: round(contrast(t['accent'], t['bg_window']), 2) for mo, t in tokens.items()}}
+    problems = check(tokens)
+    if problems:
+        info['problems'] = problems
+    return {mo: tokens_css(t, mo, os.path.basename(image)) for mo, t in tokens.items()}, info
+
+
+def run(*cmd):
+    r = subprocess.run([sys.executable] + list(cmd), capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError('%s failed: %s' % (os.path.basename(cmd[0]), r.stderr.strip()[-300:]))
+
+
+def write_theme(css, overlay):
+    """Everything the Wallpaper theme copies point at, built aside and swapped in."""
+    src = build_dir()
+    out = overlay.WALLPAPER_DIR
+    tmp = out + '.new'
+    if os.path.lexists(tmp):
+        shutil.rmtree(tmp)
+    os.makedirs(tmp)
+    files = {'light': os.path.join(tmp, 'colors.css'), 'dark': os.path.join(tmp, 'colors-dark.css')}
+    for mode, path in files.items():
+        with open(path, 'w') as f:
+            f.write(css[mode])
+    for mode, path in files.items():
+        run(os.path.join(src, 'xfwm4', 'render.py'), path, os.path.join(tmp, 'xfwm4-%s' % mode), '--scale', '1')
+        run(os.path.join(src, 'xfwm4', 'render.py'), path, os.path.join(tmp, 'xfwm4-%s-2x' % mode), '--scale', '2')
+        run(os.path.join(src, 'gtk-2.0', 'recolor.py'), path, mode, os.path.join(tmp, 'gtk2-%s' % mode))
+        run(os.path.join(src, 'gtk', 'libadwaita.py'), files['light'], files['dark'], mode,
+            os.path.join(tmp, 'libadwaita-%s.css' % mode))
+    # Swap whole directories: the copies' symlinks keep pointing at `out`
+    os.makedirs(out, exist_ok=True)
+    for entry in os.listdir(tmp):
+        dst, old = os.path.join(out, entry), os.path.join(out, entry + '.old')
+        if os.path.lexists(old):
+            shutil.rmtree(old) if os.path.isdir(old) else os.remove(old)
+        if os.path.lexists(dst):
+            os.rename(dst, old)
+        os.rename(os.path.join(tmp, entry), dst)
+        if os.path.lexists(old):
+            shutil.rmtree(old) if os.path.isdir(old) else os.remove(old)
+    shutil.rmtree(tmp)
+
+
+RELOADING = os.path.join(CONFIG_HOME, 'shopno', 'accent-watcher-reloading.json')
+
+
+def toggle(channel, prop, value, other, delay):
+    """Set `prop` to `other` and back, so the theme reloads. A note of the
+    real value covers being stopped in between (see finish_reload)."""
+    os.makedirs(os.path.dirname(RELOADING), exist_ok=True)
+    with open(RELOADING, 'w') as f:
+        json.dump({'channel': channel, 'prop': prop, 'value': value}, f)
+    xfconf('-c', channel, '-p', prop, '-s', other)
+    time.sleep(delay)
+    xfconf('-c', channel, '-p', prop, '-s', value)
+    os.remove(RELOADING)
+
+
+def finish_reload():
+    """Stopped in the middle of a reload last time: put the theme back."""
+    try:
+        with open(RELOADING) as f:
+            r = json.load(f)
+    except (OSError, ValueError):
+        return
+    xfconf('-c', r['channel'], '-p', r['prop'], '-s', r['value'])
+    os.remove(RELOADING)
+    log('restored %s after an interrupted reload' % r['value'])
+
+
+def reload_desktop(overlay):
+    gtk = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
+    if gtk in overlay.WALLPAPER_THEMES:
+        toggle('xsettings', '/Net/ThemeName', gtk, 'Adwaita', 0.4)
+    wm = xfconf('-c', 'xfwm4', '-p', '/general/theme')
+    if wm and wm.replace(' HiDPI', '') in overlay.WALLPAPER_THEMES:
+        toggle('xfwm4', '/general/theme', wm, 'Default', 0.3)
+
+
+def read_state():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def stamp(image):
+    try:
+        return '%s:%d' % (image, os.stat(image).st_mtime)
+    except OSError:
+        return image
+
+
+def apply(image, dry_run=False):
+    css, info = compute(image)
+    info['wallpaper'] = image
+    if dry_run:
+        print(json.dumps(info, indent=2))
+        print(css['light'])
+        print(css['dark'])
+        return info
+    overlay = load_overlay()
+    write_theme(css, overlay)
+    overlay.rebuild(overlay.WALLPAPER_THEMES + overlay.WALLPAPER_HIDPI)
+    if shutil.which('shopno-icon-accent'):
+        subprocess.run(['shopno-icon-accent', '--auto'])
+    info['stamp'] = stamp(image)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, 'w') as f:
+        json.dump(info, f, indent=2)
+    reload_desktop(overlay)
+    summary = ('palette %s' % info['palette']) if info.get('palette') else \
+        'accent %s / %s from hue %s' % (info['accent_light'], info['accent_dark'], info['hue'])
+    print('shopno-accent-watcher: %s (%s)' % (summary, os.path.basename(image)))
+    for p in info.get('problems', []):
+        print('shopno-accent-watcher: warning: ' + p, file=sys.stderr)
+    return info
+
+
+def wallpaper_theme_active():
+    return xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') in ('Wallpaper', 'Wallpaper Dark')
+
+
+def apply_if_needed(why):
+    """Apply the current wallpaper if the Wallpaper theme is selected and it
+    hasn't been applied yet. Never raises: the watcher keeps running."""
+    if not wallpaper_theme_active():
+        return
+    wp = current_wallpaper()
+    if not wp or read_state().get('stamp') == stamp(wp):
+        return
+    log('%s: applying %s' % (why, wp))
+    try:
+        apply(wp)
+    except Exception as e:      # a broken image or a failed render
+        print('shopno-accent-watcher: %s: %s' % (wp, e), file=sys.stderr)
+
+
+def watch():
+    events = queue.Queue()
+    channels = ('xfce4-desktop', 'xsettings')
+    for channel in channels:
+        threading.Thread(target=monitor, args=(channel, events), daemon=True).start()
+    # Check the current state only once both monitors are connected, so a
+    # change made while starting (or restarting) can't fall in between.
+    ready, deadline, backlog = set(), time.time() + 5, []
+    while ready != set(channels) and time.time() < deadline:
+        try:
+            ev = events.get(timeout=max(0.1, deadline - time.time()))
+        except queue.Empty:
+            break
+        if ev[0] == 'ready':
+            ready.add(ev[1])
+        else:
+            backlog.append(ev)
+    for ev in backlog:
+        events.put(ev)
+    finish_reload()
+    apply_if_needed('start')
+    while True:
+        channel, prop = events.get()
+        if channel == 'error':
+            sys.exit('shopno-accent-watcher: ' + prop)
+        if channel == 'ready':          # reconnected after xfconfd restarted
+            apply_if_needed('reconnected')
+            continue
+        if channel == 'xfce4-desktop' and prop.endswith('/last-image'):
+            time.sleep(0.5)     # let xfdesktop finish setting every monitor
+            apply_if_needed('wallpaper changed')
+        elif channel == 'xsettings' and prop == '/Net/ThemeName':
+            time.sleep(0.6)     # our own reload toggles through Adwaita
+            apply_if_needed('theme changed')
+
+
+def status():
+    s = read_state()
+    print('Wallpaper theme: %s' % ('selected' if wallpaper_theme_active() else 'not selected'))
+    if s:
+        what = ('palette %s' % s['palette']) if s.get('palette') else \
+            'accent %s / %s' % (s.get('accent_light'), s.get('accent_dark'))
+        print('Last applied: %s (%s)' % (what, os.path.basename(s.get('wallpaper', '?'))))
+    else:
+        print('Last applied: nothing yet')
+    try:
+        r = subprocess.run(['systemctl', '--user', 'is-active', 'shopno-accent-watcher.service'],
+                           capture_output=True, text=True)
+        print('Watcher service: %s' % (r.stdout.strip() or 'unknown'))
+    except FileNotFoundError:
+        pass
+
+
+def main():
+    global VERBOSE
+    ap = argparse.ArgumentParser(description='Give the Wallpaper theme the colors of your wallpaper.')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--watch', action='store_true', help='keep running and follow changes')
+    g.add_argument('--status', action='store_true', help='show what was applied')
+    ap.add_argument('--image', help='wallpaper file (default: the current Xfce wallpaper)')
+    ap.add_argument('--dry-run', action='store_true', help='print the colors, write nothing')
+    ap.add_argument('-v', '--verbose', action='store_true')
+    a = ap.parse_args()
+    VERBOSE = a.verbose or a.watch
+    sys.stdout.reconfigure(line_buffering=True)
+    sys.stderr.reconfigure(line_buffering=True)
+    if a.status:
+        status()
+        return 0
+    if a.watch:
+        watch()
+        return 0
+    finish_reload()
+    image = a.image or current_wallpaper()
+    if not image:
+        sys.exit('shopno-accent-watcher: no wallpaper found (pass --image FILE)')
+    if not os.path.isfile(image):
+        sys.exit('shopno-accent-watcher: %s: no such file' % image)
+    apply(image, dry_run=a.dry_run)
+    if not a.dry_run and not wallpaper_theme_active():
+        print('shopno-accent-watcher: note: the colors are used once the Wallpaper theme '
+              'is selected (shopno-palette-switcher wallpaper)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

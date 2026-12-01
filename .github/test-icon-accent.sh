@@ -63,12 +63,12 @@ shopno-icon-accent --off > /dev/null
 [[ ! -e "$O/Papirus" ]] || fail "overlay left after --off"
 shopno-palette-switcher borsha light > /dev/null
 [[ ! -e "$O/Papirus" ]] || fail "switcher recolored while off"
-shopno-icon-accent --status | grep -qx 'Folder colors: off' || fail "status not off"
+grep -qx 'Folder colors: off' <<< "$(shopno-icon-accent --status)" || fail "status not off"
 
 # 4. On again by hand
 shopno-icon-accent > /dev/null
 expect_folders Borsha
-shopno-icon-accent --status | grep -qx 'Folder colors: on' || fail "status not on"
+grep -qx 'Folder colors: on' <<< "$(shopno-icon-accent --status)" || fail "status not on"
 
 # 5. A non-Shopno GTK theme: refused by hand, silent from the switcher
 xset xsettings /Net/ThemeName Adwaita
