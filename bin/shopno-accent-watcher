@@ -512,7 +512,7 @@ def toggle(channel, prop, value, other, delay):
     real value covers being stopped in between (see finish_reload)."""
     os.makedirs(os.path.dirname(RELOADING), exist_ok=True)
     with open(RELOADING, 'w') as f:
-        json.dump({'channel': channel, 'prop': prop, 'value': value}, f)
+        json.dump({'channel': channel, 'prop': prop, 'value': value, 'other': other}, f)
     xfconf('-c', channel, '-p', prop, '-s', other)
     time.sleep(delay)
     xfconf('-c', channel, '-p', prop, '-s', value)
@@ -547,15 +547,18 @@ def migrate():
 
 
 def finish_reload():
-    """Stopped in the middle of a reload last time: put the theme back."""
+    """Stopped in the middle of a reload last time: put the theme back,
+    unless it was changed since (it is no longer the one reloaded through)."""
     try:
         with open(RELOADING) as f:
             r = json.load(f)
     except (OSError, ValueError):
         return
-    xfconf('-c', r['channel'], '-p', r['prop'], '-s', r['value'])
+    current = xfconf('-c', r['channel'], '-p', r['prop'])
+    if 'other' not in r or current == r['other']:
+        xfconf('-c', r['channel'], '-p', r['prop'], '-s', r['value'])
+        log('restored %s after an interrupted reload' % r['value'])
     os.remove(RELOADING)
-    log('restored %s after an interrupted reload' % r['value'])
 
 
 def reload_desktop(overlay):
