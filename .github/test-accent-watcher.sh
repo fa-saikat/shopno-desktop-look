@@ -53,27 +53,27 @@ GREEN="$(python3 -c 'import json,sys; t=sys.argv[1]; print(json.loads(t[:t.index
 
 # 2. Applied through the palette switcher (no service here: it runs once)
 xset xsettings /Net/ThemeName Adwaita
-xset xfwm4 /general/theme "Wallpaper HiDPI"
+xset xfwm4 /general/theme "Bohurupi HiDPI"
 xset xfce4-desktop "$KEY" "$IMG/green.png"
-shopno-palette-switcher wallpaper light > /dev/null
-[[ "$(xq -c xsettings -p /Net/ThemeName)" == Wallpaper ]] || fail "theme not Wallpaper"
+shopno-palette-switcher bohurupi light > /dev/null
+[[ "$(xq -c xsettings -p /Net/ThemeName)" == Bohurupi ]] || fail "theme not Bohurupi"
 [[ "$(xq -c xfce4-desktop -p "$KEY")" == "$IMG/green.png" ]] || fail "wallpaper changed"
-wait_accent Wallpaper "$GREEN"
-for t in Wallpaper "Wallpaper Dark" "Wallpaper HiDPI" "Wallpaper Dark HiDPI"; do
+wait_accent Bohurupi "$GREEN"
+for t in Bohurupi "Bohurupi Dark" "Bohurupi HiDPI" "Bohurupi Dark HiDPI"; do
   [[ -f "$U/$t/.shopno-overlay" ]] || fail "no copy of $t"
 done
-[[ -f "$U/Wallpaper/xfwm4/themerc" && -f "$U/Wallpaper HiDPI/xfwm4/themerc" ]] || fail "no frames"
-grep -q "selected_bg_color:$GREEN" "$U/Wallpaper/gtk-2.0/gtkrc" || fail "GTK 2 not recolored"
-grep -q -- "--accent-bg-color: $GREEN" "$U/Wallpaper/gtk-4.0/libadwaita.css" || fail "libadwaita not recolored"
+[[ -f "$U/Bohurupi/xfwm4/themerc" && -f "$U/Bohurupi HiDPI/xfwm4/themerc" ]] || fail "no frames"
+grep -q "selected_bg_color:$GREEN" "$U/Bohurupi/gtk-2.0/gtkrc" || fail "GTK 2 not recolored"
+grep -q -- "--accent-bg-color: $GREEN" "$U/Bohurupi/gtk-4.0/libadwaita.css" || fail "libadwaita not recolored"
 [[ "$(accent Padma 2> /dev/null || true)" == "" ]] || fail "Padma copied without a reason"
 
-# 3. UI mode on top keeps the colors; its default leaves the Wallpaper copies
+# 3. UI mode on top keeps the colors; its default leaves the Bohurupi copies
 shopno-ui-mode glass --no-compositor > /dev/null
-grep -q shopno_bg_shell_glass "$U/Wallpaper/gtk-3.0/shell.css" || fail "no glass"
-wait_accent Wallpaper "$GREEN"
+grep -q shopno_bg_shell_glass "$U/Bohurupi/gtk-3.0/shell.css" || fail "no glass"
+wait_accent Bohurupi "$GREEN"
 shopno-ui-mode solid --plain-taskbar --no-compositor > /dev/null
-[[ ! -e "$U/Padma" && -f "$U/Wallpaper/.shopno-overlay" ]] || fail "copies after UI default"
-wait_accent Wallpaper "$GREEN"
+[[ ! -e "$U/Padma" && -f "$U/Bohurupi/.shopno-overlay" ]] || fail "copies after UI default"
+wait_accent Bohurupi "$GREEN"
 
 # 4. Watching: wallpaper changes apply; other themes are left alone
 shopno-accent-watcher --watch > "$IMG/watch.log" 2>&1 &
@@ -81,19 +81,43 @@ WATCH=$!
 trap 'kill $WATCH 2> /dev/null || true' EXIT
 sleep 2
 xset xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-borsha-light.jpg
-wait_accent Wallpaper '#3b5bdb'
+wait_accent Bohurupi '#3b5bdb'
 xset xsettings /Net/ThemeName Padma
 sleep 2
 xset xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-krishnachura-light.jpg
 sleep 4
-[[ "$(accent Wallpaper)" == '#3b5bdb' ]] || fail "watcher acted under Padma"
-xset xsettings /Net/ThemeName "Wallpaper Dark"
-wait_accent "Wallpaper Dark" '#fdba74' -dark
+[[ "$(accent Bohurupi)" == '#3b5bdb' ]] || fail "watcher acted under Padma"
+xset xsettings /Net/ThemeName "Bohurupi Dark"
+wait_accent "Bohurupi Dark" '#fdba74' -dark
 # (the state is written after the colors)
 for _ in $(seq 20); do
   grep -q 'palette krishnachura' <<< "$(shopno-accent-watcher --status)" && break
   sleep 0.5
 done
 grep -q 'palette krishnachura' <<< "$(shopno-accent-watcher --status)" || fail "status"
+
+# 5. Upgrading from 0.3.0, where Bohurupi was called Wallpaper: at start the
+# watcher moves the theme settings and replaces the old copies
+kill $WATCH; wait $WATCH 2> /dev/null || true
+for t in "Wallpaper Dark" "Wallpaper Dark HiDPI"; do
+  mkdir -p "$U/$t"; echo old > "$U/$t/.shopno-overlay"
+done
+mkdir -p "$U/Wallpaper Mine"        # not ours: kept
+xset xsettings /Net/ThemeName "Wallpaper Dark"
+xset xfwm4 /general/theme "Wallpaper Dark HiDPI"
+shopno-accent-watcher --watch > "$IMG/watch2.log" 2>&1 &
+WATCH=$!
+for _ in $(seq 20); do
+  [[ "$(xq -c xsettings -p /Net/ThemeName)" == "Bohurupi Dark" ]] && break
+  sleep 0.5
+done
+[[ "$(xq -c xsettings -p /Net/ThemeName)" == "Bohurupi Dark" ]] || fail "theme not moved to Bohurupi Dark"
+[[ "$(xq -c xfwm4 -p /general/theme)" == "Bohurupi Dark HiDPI" ]] || fail "frames not moved"
+[[ ! -e "$U/Wallpaper Dark" && ! -e "$U/Wallpaper Dark HiDPI" ]] || fail "old copies left"
+[[ -d "$U/Wallpaper Mine" ]] || fail "a theme of the user's removed"
+[[ "$(accent "Bohurupi Dark" -dark)" == '#fdba74' ]] || fail "colors lost in the move"
+# and the switcher still takes the old palette name
+shopno-palette-switcher wallpaper light > /dev/null
+[[ "$(xq -c xsettings -p /Net/ThemeName)" == Bohurupi ]] || fail "'wallpaper' not taken as bohurupi"
 
 echo "shopno-accent-watcher: all checks passed"

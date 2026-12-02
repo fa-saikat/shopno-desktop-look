@@ -29,7 +29,7 @@ package_shopno-desktop-look() {
 }
 
 package_shopno-gtk-themes() {
-  pkgdesc='Padma, Krishnachura, Borsha and Wallpaper GTK and xfwm4 themes'
+  pkgdesc='Padma, Krishnachura, Borsha and Bohurupi GTK and xfwm4 themes'
   optdepends=('gtk-engine-murrine: GTK 2 apps')
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r "$srcdir/themes/." "$pkgdir/usr/share/themes/"

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Shopno accent watcher
-Comment=Start the Wallpaper theme's watcher in sessions that don't start graphical-session.target
+Comment=Start the Bohurupi theme's watcher in sessions that don't start graphical-session.target
 Exec=sh -c 'systemctl --user import-environment DISPLAY XAUTHORITY; systemctl --user start shopno-accent-watcher.service'
 OnlyShowIn=XFCE;
 NoDisplay=true

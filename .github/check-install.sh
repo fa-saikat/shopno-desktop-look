@@ -17,7 +17,7 @@ for pkg in shopno-desktop-look shopno-gtk-themes shopno-wallpapers shopno-theme-
   fi
 done
 
-for theme in Padma Krishnachura Borsha Wallpaper; do
+for theme in Padma Krishnachura Borsha Bohurupi; do
   for name in "$theme" "$theme Dark"; do
     dir="/usr/share/themes/$name"
     test -f "$dir/index.theme"
@@ -33,7 +33,7 @@ for theme in Padma Krishnachura Borsha Wallpaper; do
 done
 
 # 2x window frames: window-manager-only themes, so no GTK directories
-for theme in Padma Krishnachura Borsha Wallpaper; do
+for theme in Padma Krishnachura Borsha Bohurupi; do
   for name in "$theme HiDPI" "$theme Dark HiDPI"; do
     test -f "/usr/share/themes/$name/xfwm4/themerc" || fail "missing: $name"
     [[ ! -e "/usr/share/themes/$name/gtk-3.0" ]] || fail "$name has GTK files"
@@ -41,8 +41,8 @@ for theme in Padma Krishnachura Borsha Wallpaper; do
 done
 
 count() { local n=0 f; for f in "$@"; do [[ -e "$f" ]] && n=$((n + 1)); done; echo "$n"; }
-[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Wallpaper}{,\ Dark}) == 8 ]] || fail "not 8 themes"
-[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Wallpaper}{,\ Dark}\ HiDPI) == 8 ]] || fail "not 8 HiDPI frame themes"
+[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Bohurupi}{,\ Dark}) == 8 ]] || fail "not 8 themes"
+[[ $(count /usr/share/themes/{Padma,Krishnachura,Borsha,Bohurupi}{,\ Dark}\ HiDPI) == 8 ]] || fail "not 8 HiDPI frame themes"
 [[ $(count /usr/share/backgrounds/shopno-*.jpg) == 6 ]] || fail "not 6 wallpapers"
 # Nothing from the tools' own themes (install.sh --shopno)
 [[ $(count /usr/share/themes/Shopno*) == 0 ]] || fail "Shopno tool themes installed"

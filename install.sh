@@ -5,8 +5,8 @@
 #
 # By default it installs the six wallpaper themes: Padma, Krishnachura and
 # Borsha, each light and dark ("Padma", "Padma Dark", ...), with the
-# palette's colors and xfwm4 frames built in, plus "Wallpaper" and
-# "Wallpaper Dark": Padma's colors until shopno-accent-watcher gives them
+# palette's colors and xfwm4 frames built in, plus "Bohurupi" and
+# "Bohurupi Dark": Padma's colors until shopno-accent-watcher gives them
 # the colors of the user's own wallpaper.
 #
 # --shopno installs Shopno / Shopno-Dark instead: the themes the tools in
@@ -32,7 +32,7 @@ fi
 
 SASSC_OPT=('-M' '-t' 'expanded')
 
-PALETTES=(padma krishnachura borsha wallpaper)
+PALETTES=(padma krishnachura borsha bohurupi)
 COLOR_VARIANTS=('' '-Dark')
 
 usage() {
@@ -41,7 +41,7 @@ Usage: $0 [OPTION]...
 
 OPTIONS:
   -d, --dest DIR          Destination directory (Default: $DEST_DIR)
-  -p, --palette NAME...   Palette(s) [padma|krishnachura|borsha|wallpaper] (Default: all)
+  -p, --palette NAME...   Palette(s) [padma|krishnachura|borsha|bohurupi] (Default: all)
   -c, --color VARIANT...  Color variant(s) [light|dark] (Default: both)
   -s, --shopno            Install Shopno / Shopno-Dark for the tools instead
   -l, --libadwaita        Link gtk-4.0 into ~/.config/gtk-4.0 for libadwaita
@@ -97,7 +97,7 @@ build_css() {
 }
 
 # install_theme DEST PALETTE COLOR
-#   PALETTE: padma|krishnachura|borsha, or '' for Shopno
+#   PALETTE: padma|krishnachura|borsha|bohurupi, or '' for Shopno
 #   COLOR:   '' (light) or '-Dark'
 install_theme() {
   local dest="$1"
@@ -112,9 +112,9 @@ install_theme() {
   local THEME_DIR="$dest/$name"
 
   # Colors: the palette's, or the Padma defaults for Shopno.
-  # (Wallpaper starts with them too; its colors change at runtime.)
+  # (Bohurupi starts with them too; its colors change at runtime.)
   local colors_dir="$SRC_DIR/colors"
-  [[ -n "$palette" && "$palette" != wallpaper ]] && colors_dir="$SRC_DIR/colors/palettes/$palette"
+  [[ -n "$palette" && "$palette" != bohurupi ]] && colors_dir="$SRC_DIR/colors/palettes/$palette"
 
   [[ -d "$THEME_DIR" ]] && rm -rf "${THEME_DIR:?}"
 

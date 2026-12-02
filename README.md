@@ -17,7 +17,7 @@ One per wallpaper, each light and dark:
 | `Padma`, `Padma Dark` | teal | `shopno-padma-{light,dark}.jpg` |
 | `Krishnachura`, `Krishnachura Dark` | orange | `shopno-krishnachura-{light,dark}.jpg` |
 | `Borsha`, `Borsha Dark` | blue | `shopno-borsha-{light,dark}.jpg` |
-| `Wallpaper`, `Wallpaper Dark` | from your wallpaper | any |
+| `Bohurupi`, `Bohurupi Dark` | from your wallpaper | any |
 
 Each covers GTK 2, 3 and 4, xfwm4 and labwc. Pick one in Settings ›
 Appearance and Window Manager, or:
@@ -74,11 +74,12 @@ ln -sf "/usr/share/themes/Padma/gtk-4.0/libadwaita.css" ~/.config/gtk-4.0/gtk.cs
 With GTK 4.18 (Debian 13, Ubuntu 24.04) it changes the accent, in light and
 dark mode; GTK 4.20 and later also tint libadwaita's surfaces to match.
 
-### Colors from your own wallpaper
+### Colors from your own wallpaper: Bohurupi
 
-`Wallpaper` and `Wallpaper Dark` take their colors from whatever wallpaper
-is set. Select one (in Appearance, or `shopno-palette-switcher wallpaper`,
-which keeps your wallpaper) and `shopno-accent-watcher` does the rest:
+`Bohurupi` and `Bohurupi Dark` (বহুরূপী, "one of many guises") take their
+colors from whatever wallpaper is set. Select one (in Appearance, or
+`shopno-palette-switcher bohurupi`, which keeps your wallpaper) and
+`shopno-accent-watcher` does the rest:
 
 - It picks the wallpaper's characteristic hue (by coverage and
   colorfulness), tunes a light and a dark accent to 4.5:1 on the window
@@ -87,13 +88,16 @@ which keeps your wallpaper) and `shopno-accent-watcher` does the rest:
   color gets Padma's.
 - It writes the colors, the window frames (1x and 2x), GTK 2's colors and
   images, and `libadwaita.css` to `~/.local/share/shopno/wallpaper-theme`,
-  points the per-user copies of the Wallpaper themes at them (the same
+  points the per-user copies of the Bohurupi themes at them (the same
   copies UI mode uses), recolors the folder icons and reloads the themes.
 - It runs as the systemd user service `shopno-accent-watcher.service`,
   enabled for everyone, which follows wallpaper and theme changes and does
   nothing while another theme is selected. It restarts if it stops, and
   catches changes made while it was down. Plain Xfce sessions start it
   from an XDG autostart entry.
+- Bohurupi was called `Wallpaper` in 0.3.0. At login the watcher moves a
+  selected `Wallpaper` theme and its frames to `Bohurupi` and keeps the
+  colors; `shopno-palette-switcher wallpaper` still works.
 
 ```sh
 shopno-accent-watcher                 # apply once, from the current wallpaper
@@ -151,7 +155,7 @@ One source builds several packages, so each part can be installed alone:
 | package | installs |
 |---|---|
 | `shopno-desktop-look` | metapackage: installs the two below |
-| `shopno-gtk-themes` | the eight themes (six palettes, `Wallpaper`, `Wallpaper Dark`) and their `HiDPI` window frames in `/usr/share/themes` |
+| `shopno-gtk-themes` | the eight themes (six palettes, `Bohurupi`, `Bohurupi Dark`) and their `HiDPI` window frames in `/usr/share/themes` |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
 | `shopno-theme-tools` | `shopno-palette-switcher`, `shopno-icon-accent`, `shopno-ui-mode`, `shopno-accent-watcher` (recommended by the metapackage) |
 

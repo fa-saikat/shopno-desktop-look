@@ -22,7 +22,7 @@ Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK
 and xfwm4 themes, light and dark, and their wallpapers.
 
 %package -n shopno-gtk-themes
-Summary:        Padma, Krishnachura, Borsha and Wallpaper GTK and xfwm4 themes
+Summary:        Padma, Krishnachura, Borsha and Bohurupi GTK and xfwm4 themes
 Recommends:     gtk-murrine-engine
 
 %description -n shopno-gtk-themes
@@ -30,6 +30,9 @@ The ShopnoOS desktop themes, each in light and dark: Padma, Padma Dark,
 Krishnachura, Krishnachura Dark, Borsha and Borsha Dark. Each theme covers
 GTK 2, 3 and 4 and xfwm4, with 4px corners and an accent color and surface
 tint taken from its matching wallpaper.
+
+Bohurupi and Bohurupi Dark start with Padma's colors and take the colors
+of the user's own wallpaper with shopno-accent-watcher (shopno-theme-tools).
 
 Based on the Fluent GTK theme by vinceliuice.
 
@@ -67,9 +70,9 @@ shopno-ui-mode switches the panel, menus and notifications between solid
 and glass (translucent, blurred by picom as a systemd user service), with
 an optional taskbar in the palette's deep accent.
 
-shopno-accent-watcher gives the Wallpaper theme the colors of the user's
+shopno-accent-watcher gives the Bohurupi theme the colors of the user's
 own wallpaper and follows wallpaper changes, as a systemd user service
-that is idle unless the Wallpaper theme is selected.
+that is idle unless the Bohurupi theme is selected.
 
 %prep
 %autosetup
@@ -101,10 +104,10 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %{_datadir}/themes/Krishnachura\ Dark\ HiDPI
 %{_datadir}/themes/Borsha\ HiDPI
 %{_datadir}/themes/Borsha\ Dark\ HiDPI
-%{_datadir}/themes/Wallpaper
-%{_datadir}/themes/Wallpaper\ Dark
-%{_datadir}/themes/Wallpaper\ HiDPI
-%{_datadir}/themes/Wallpaper\ Dark\ HiDPI
+%{_datadir}/themes/Bohurupi
+%{_datadir}/themes/Bohurupi\ Dark
+%{_datadir}/themes/Bohurupi\ HiDPI
+%{_datadir}/themes/Bohurupi\ Dark\ HiDPI
 
 %files -n shopno-wallpapers
 %license COPYING
