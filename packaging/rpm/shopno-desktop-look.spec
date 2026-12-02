@@ -1,5 +1,5 @@
 Name:           shopno-desktop-look
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        ShopnoOS desktop look (metapackage)
 
@@ -128,6 +128,14 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-accent-watcher.desktop
 
 %changelog
+* Thu Dec 03 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.4.0-1
+- Rename the Wallpaper and Wallpaper Dark themes, whose colors follow the
+  user's wallpaper, to Bohurupi and Bohurupi Dark (frames: Bohurupi HiDPI,
+  Bohurupi Dark HiDPI). shopno-accent-watcher moves a selected 0.3.0
+  Wallpaper theme to Bohurupi at login and keeps its colors;
+  shopno-palette-switcher takes "bohurupi" and still accepts "wallpaper"
+  (#27).
+
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.3.0-1
 - New package shopno-theme-tools, recommended by shopno-desktop-look.
 - shopno-palette-switcher: switch the GTK theme, window frames and wallpaper
