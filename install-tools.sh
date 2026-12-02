@@ -23,7 +23,7 @@ install -Dm755 -t "$DEST/usr/bin" "$REPO_DIR"/bin/shopno-palette-switcher \
 # The per-user theme copies shared by shopno-ui-mode and shopno-accent-watcher
 install -Dm644 -t "$SHARE/python" "$REPO_DIR/lib/shopno_overlay.py"
 
-# The theme build scripts shopno-accent-watcher runs for the Wallpaper theme
+# The theme build scripts shopno-accent-watcher runs for the Bohurupi theme
 # (same layout as src/, so their relative imports work)
 install -Dm644 -t "$SHARE/build/xfwm4" "$SRC/xfwm4/render.py"
 install -Dm644 -t "$SHARE/build/gtk" "$SRC/gtk/libadwaita.py"
@@ -36,7 +36,7 @@ done
 install -Dm644 "$SRC/picom/picom-blur.conf" "$SHARE/picom.conf"
 
 # User services. The watcher is enabled for everyone (idle unless the
-# Wallpaper theme is selected); picom only by `shopno-ui-mode glass`.
+# Bohurupi theme is selected); picom only by `shopno-ui-mode glass`.
 install -Dm644 -t "$UNITS" "$SRC/systemd/shopno-picom.service" "$SRC/systemd/shopno-accent-watcher.service"
 install -dm755 "$UNITS/graphical-session.target.wants"
 ln -sf ../shopno-accent-watcher.service "$UNITS/graphical-session.target.wants/shopno-accent-watcher.service"

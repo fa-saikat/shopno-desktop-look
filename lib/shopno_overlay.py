@@ -11,7 +11,7 @@ files the tools replace. Each tool writes only its own part:
   eight GTK themes.
 - shopno-accent-watcher: ~/.local/share/shopno/wallpaper-theme/ (colors,
   window frames, GTK 2 files and libadwaita.css from the wallpaper), for
-  the Wallpaper themes and their HiDPI frame themes.
+  the Bohurupi themes and their HiDPI frame themes.
 
 rebuild() makes every copy match what the parts say: a copy is built when a
 theme has a part, replaced when the parts change, and removed when it has
@@ -38,10 +38,13 @@ OLD_MARKS = ('.shopno-ui-mode',)
 
 PALETTE_THEMES = ['Padma', 'Padma Dark', 'Krishnachura', 'Krishnachura Dark',
                   'Borsha', 'Borsha Dark']
-WALLPAPER_THEMES = ['Wallpaper', 'Wallpaper Dark']
-WALLPAPER_HIDPI = ['Wallpaper HiDPI', 'Wallpaper Dark HiDPI']
-GTK_THEMES = PALETTE_THEMES + WALLPAPER_THEMES
-ALL = GTK_THEMES + WALLPAPER_HIDPI
+BOHURUPI_THEMES = ['Bohurupi', 'Bohurupi Dark']
+BOHURUPI_HIDPI = ['Bohurupi HiDPI', 'Bohurupi Dark HiDPI']
+GTK_THEMES = PALETTE_THEMES + BOHURUPI_THEMES
+ALL = GTK_THEMES + BOHURUPI_HIDPI
+# Called "Wallpaper" in 0.3.0; their copies are removed by rebuild()
+OLD_NAMES = {'Wallpaper': 'Bohurupi', 'Wallpaper Dark': 'Bohurupi Dark',
+             'Wallpaper HiDPI': 'Bohurupi HiDPI', 'Wallpaper Dark HiDPI': 'Bohurupi Dark HiDPI'}
 
 DEFAULT_SHELL = ('/* Shopno shell colors: solid, plain taskbar (the default). */\n'
                  '@define-color shopno_shell @shopno_bg_shell;\n'
@@ -75,7 +78,7 @@ def replacements(name):
     if not hidpi and name in GTK_THEMES and os.path.isfile(SHELL_CSS):
         repl['gtk-3.0/shell.css'] = SHELL_CSS
     base = name.replace(' HiDPI', '')
-    if base in WALLPAPER_THEMES and wallpaper_part('colors.css'):
+    if base in BOHURUPI_THEMES and wallpaper_part('colors.css'):
         v = variant(name)
         wanted = {'xfwm4': 'xfwm4-%s-2x' % v} if hidpi else {
             'gtk-3.0/colors.css': 'colors.css',
@@ -137,6 +140,11 @@ def rebuild(names=ALL):
     """Make each theme's copy match its parts. Returns the names whose copy
     was built, replaced, removed or rewritten."""
     changed = []
+    for old in OLD_NAMES:
+        user = os.path.join(USER_THEMES, old)
+        if os.path.isdir(user) and _is_ours(user):
+            shutil.rmtree(user)
+            changed.append(old)
     for name in names:
         user = os.path.join(USER_THEMES, name)
         if os.path.isdir(user) and not _is_ours(user):
@@ -177,7 +185,7 @@ def rebuild(names=ALL):
 def remove_all():
     """Remove every copy (for uninstalling or debugging)."""
     removed = []
-    for name in ALL:
+    for name in ALL + list(OLD_NAMES):
         user = os.path.join(USER_THEMES, name)
         if os.path.isdir(user) and _is_ours(user):
             shutil.rmtree(user)

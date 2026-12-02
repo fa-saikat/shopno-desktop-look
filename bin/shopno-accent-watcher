@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shopno-accent-watcher: the Wallpaper theme takes its colors from your wallpaper.
+"""shopno-accent-watcher: the Bohurupi theme takes its colors from your wallpaper.
 
     shopno-accent-watcher                  apply once, from the current wallpaper
     shopno-accent-watcher --image FILE     apply from FILE instead
@@ -8,7 +8,7 @@
     shopno-accent-watcher --dry-run        print the colors; write nothing
     shopno-accent-watcher --status         show what was applied
 
-The "Wallpaper" and "Wallpaper Dark" themes (shopno-gtk-themes) start with
+The "Bohurupi" and "Bohurupi Dark" themes (shopno-gtk-themes) start with
 Padma's colors. While one of them is selected, this takes the wallpaper's
 characteristic hue (scored by coverage and colorfulness), tunes a light and
 a dark accent to 4.5:1 on the window color, tints the surfaces 4-8% toward
@@ -473,7 +473,7 @@ def run(*cmd):
 
 
 def write_theme(css, overlay):
-    """Everything the Wallpaper theme copies point at, built aside and swapped in."""
+    """Everything the Bohurupi theme copies point at, built aside and swapped in."""
     src = build_dir()
     out = overlay.WALLPAPER_DIR
     tmp = out + '.new'
@@ -519,6 +519,33 @@ def toggle(channel, prop, value, other, delay):
     os.remove(RELOADING)
 
 
+def migrate():
+    """The Bohurupi themes were called Wallpaper in 0.3.0: move a selected
+    old theme to the new name and replace the old per-user copies (they
+    point at themes that are gone). The colors already written are kept."""
+    overlay = load_overlay()
+    gtk = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
+    wm = xfconf('-c', 'xfwm4', '-p', '/general/theme')
+    if not (gtk in overlay.OLD_NAMES or wm in overlay.OLD_NAMES or
+            any(os.path.isdir(os.path.join(overlay.USER_THEMES, n)) for n in overlay.OLD_NAMES)):
+        return
+    overlay.rebuild(overlay.BOHURUPI_THEMES + overlay.BOHURUPI_HIDPI)
+    if wm in overlay.OLD_NAMES:
+        xfconf('-c', 'xfwm4', '-p', '/general/theme', '-s', overlay.OLD_NAMES[wm])
+    if gtk in overlay.OLD_NAMES:
+        xfconf('-c', 'xsettings', '-p', '/Net/ThemeName', '-s', overlay.OLD_NAMES[gtk])
+    # A libadwaita link the user made to an old theme
+    link = os.path.join(overlay.CONFIG_HOME, 'gtk-4.0', 'gtk.css')
+    target = os.readlink(link) if os.path.islink(link) else ''
+    m = re.search(r'/themes/(Wallpaper(?: Dark)?)/gtk-4\.0/libadwaita\.css$', target)
+    if m:
+        new = target[:m.start(1)] + overlay.OLD_NAMES[m.group(1)] + target[m.end(1):]
+        if os.path.exists(new):
+            os.remove(link)
+            os.symlink(new, link)
+    log('moved from the Wallpaper themes to Bohurupi')
+
+
 def finish_reload():
     """Stopped in the middle of a reload last time: put the theme back."""
     try:
@@ -533,10 +560,10 @@ def finish_reload():
 
 def reload_desktop(overlay):
     gtk = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
-    if gtk in overlay.WALLPAPER_THEMES:
+    if gtk in overlay.BOHURUPI_THEMES:
         toggle('xsettings', '/Net/ThemeName', gtk, 'Adwaita', 0.4)
     wm = xfconf('-c', 'xfwm4', '-p', '/general/theme')
-    if wm and wm.replace(' HiDPI', '') in overlay.WALLPAPER_THEMES:
+    if wm and wm.replace(' HiDPI', '') in overlay.BOHURUPI_THEMES:
         toggle('xfwm4', '/general/theme', wm, 'Default', 0.3)
 
 
@@ -565,7 +592,7 @@ def apply(image, dry_run=False):
         return info
     overlay = load_overlay()
     write_theme(css, overlay)
-    overlay.rebuild(overlay.WALLPAPER_THEMES + overlay.WALLPAPER_HIDPI)
+    overlay.rebuild(overlay.BOHURUPI_THEMES + overlay.BOHURUPI_HIDPI)
     if shutil.which('shopno-icon-accent'):
         subprocess.run(['shopno-icon-accent', '--auto'])
     info['stamp'] = stamp(image)
@@ -582,11 +609,11 @@ def apply(image, dry_run=False):
 
 
 def wallpaper_theme_active():
-    return xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') in ('Wallpaper', 'Wallpaper Dark')
+    return xfconf('-c', 'xsettings', '-p', '/Net/ThemeName') in ('Bohurupi', 'Bohurupi Dark')
 
 
 def apply_if_needed(why):
-    """Apply the current wallpaper if the Wallpaper theme is selected and it
+    """Apply the current wallpaper if the Bohurupi theme is selected and it
     hasn't been applied yet. Never raises: the watcher keeps running."""
     if not wallpaper_theme_active():
         return
@@ -620,6 +647,7 @@ def watch():
     for ev in backlog:
         events.put(ev)
     finish_reload()
+    migrate()
     apply_if_needed('start')
     while True:
         channel, prop = events.get()
@@ -638,7 +666,7 @@ def watch():
 
 def status():
     s = read_state()
-    print('Wallpaper theme: %s' % ('selected' if wallpaper_theme_active() else 'not selected'))
+    print('Bohurupi theme: %s' % ('selected' if wallpaper_theme_active() else 'not selected'))
     if s:
         what = ('palette %s' % s['palette']) if s.get('palette') else \
             'accent %s / %s' % (s.get('accent_light'), s.get('accent_dark'))
@@ -655,7 +683,7 @@ def status():
 
 def main():
     global VERBOSE
-    ap = argparse.ArgumentParser(description='Give the Wallpaper theme the colors of your wallpaper.')
+    ap = argparse.ArgumentParser(description='Give the Bohurupi theme the colors of your wallpaper.')
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--watch', action='store_true', help='keep running and follow changes')
     g.add_argument('--status', action='store_true', help='show what was applied')
@@ -673,6 +701,8 @@ def main():
         watch()
         return 0
     finish_reload()
+    if not a.dry_run:
+        migrate()
     image = a.image or current_wallpaper()
     if not image:
         sys.exit('shopno-accent-watcher: no wallpaper found (pass --image FILE)')
@@ -680,8 +710,8 @@ def main():
         sys.exit('shopno-accent-watcher: %s: no such file' % image)
     apply(image, dry_run=a.dry_run)
     if not a.dry_run and not wallpaper_theme_active():
-        print('shopno-accent-watcher: note: the colors are used once the Wallpaper theme '
-              'is selected (shopno-palette-switcher wallpaper)')
+        print('shopno-accent-watcher: note: the colors are used once the Bohurupi theme '
+              'is selected (shopno-palette-switcher bohurupi)')
     return 0
 
 
