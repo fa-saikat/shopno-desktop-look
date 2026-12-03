@@ -135,6 +135,8 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
   Wallpaper theme to Bohurupi at login and keeps its colors;
   shopno-palette-switcher takes "bohurupi" and still accepts "wallpaper"
   (#27).
+- shopno-accent-watcher: after an interrupted reload, don't put back the old
+  theme if the theme was changed since (#30).
 
 * Tue Dec 01 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.3.0-1
 - New package shopno-theme-tools, recommended by shopno-desktop-look.

@@ -6,6 +6,8 @@ shopno-desktop-look (0.4.0-1) unstable; urgency=medium
     0.3.0 Wallpaper theme to Bohurupi at login and keeps its colors;
     shopno-palette-switcher takes "bohurupi" and still accepts "wallpaper"
     (#27).
+  * shopno-accent-watcher: after an interrupted reload, don't put back the
+    old theme if the theme was changed since (#30).
 
  -- FA Saikat <fahimabrar.saikat@gmail.com>  Thu, 03 Dec 2026 03:00:32 +0600
 
