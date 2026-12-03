@@ -105,6 +105,9 @@ done
 mkdir -p "$U/Wallpaper Mine"        # not ours: kept
 xset xsettings /Net/ThemeName "Wallpaper Dark"
 xset xfwm4 /general/theme "Wallpaper Dark HiDPI"
+# an interrupted reload of the frames, changed since: not put back
+echo '{"channel": "xfwm4", "prop": "/general/theme", "value": "Bohurupi HiDPI", "other": "Default"}' \
+  > "${XDG_CONFIG_HOME:-$HOME/.config}/shopno/accent-watcher-reloading.json"
 shopno-accent-watcher --watch > "$IMG/watch2.log" 2>&1 &
 WATCH=$!
 for _ in $(seq 20); do
