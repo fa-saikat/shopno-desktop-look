@@ -1,12 +1,13 @@
 # Shopno desktop look
 
-The ShopnoOS desktop look: GTK and xfwm4 themes and wallpapers for Xfce on
-X11, with Qt (Kvantum) themes and desktop tools to come. The themes
+The ShopnoOS desktop look: GTK, xfwm4 and Qt (Kvantum) themes, wallpapers
+and desktop tools for Xfce on X11. The themes
 implement the Shopno Design System: a 4px radius, three elevation levels, and an accent color
 with surface tints taken from a wallpaper.
 
 The themes are a fork of [Fluent gtk theme](https://github.com/vinceliuice/Fluent-gtk-theme)
-by vinceliuice, licensed GPL-3.0 (see `COPYING`).
+by vinceliuice, licensed GPL-3.0 (see `COPYING`); the Qt themes take their
+shapes from his [Fluent KDE theme](https://github.com/vinceliuice/Fluent-kde).
 
 ## Themes
 
@@ -35,6 +36,12 @@ shopno-palette-switcher padma dark      # Padma Dark, its frames and wallpaper
 shopno-palette-switcher borsha          # keeps the current light/dark
 shopno-palette-switcher                 # shows the current palette
 ```
+
+Picking one of the six fixed themes in Settings › Appearance does the same:
+`shopno-accent-watcher` sees the change and sets that theme's wallpaper,
+window frames, folder colors and Qt theme (`shopno-palette-switcher
+--from-theme`). A reload through another theme and back doesn't count, so a
+wallpaper you set afterwards stays until you pick another theme.
 
 It picks the `HiDPI` frames on 2x screens, and if `~/.config/gtk-4.0/gtk.css`
 links to a theme's `libadwaita.css` (see below), it points it at the new
@@ -74,6 +81,42 @@ ln -sf "/usr/share/themes/Padma/gtk-4.0/libadwaita.css" ~/.config/gtk-4.0/gtk.cs
 With GTK 4.18 (Debian 13, Ubuntu 24.04) it changes the accent, in light and
 dark mode; GTK 4.20 and later also tint libadwaita's surfaces to match.
 
+### Qt apps: Kvantum
+
+Each fixed palette has a Kvantum theme for Qt apps, without the space in its name:
+`Padma`, `PadmaDark`, `Krishnachura`, `KrishnachuraDark`, `Borsha`,
+`BorshaDark` (`shopno-kvantum-themes`, in `/usr/share/Kvantum`). They use the same
+palette as the GTK theme: field-colored controls with a hairline edge,
+checked buttons in the accent, selection in the soft accent with normal
+text, opaque windows and menus, 4px corners.
+
+Qt apps use them when Kvantum is their style, for example with qt5ct and
+qt6ct (`QT_QPA_PLATFORMTHEME=qt5ct`, then Style: kvantum in both, and no
+custom palette).
+
+KDE apps (Dolphin, Kate, Okular, ...) also need a KDE color scheme: they take
+their text and list colors from it, not from Kvantum, and outside Plasma
+they fall back to Breeze's light one (dark text on a dark window). Each
+Kvantum theme comes with its color scheme, in
+`/usr/share/color-schemes/PadmaDark.colors`, ....
+
+`shopno-palette-switcher` selects both: the palette's Kvantum theme in
+`~/.config/Kvantum/kvantum.kvconfig` and its color scheme in
+`~/.config/kdeglobals` (`[UiSettings] ColorScheme`), keeping the rest of
+those files. Without it, pick the theme in Kvantum Manager and the color
+scheme in each KDE app (Settings › Window Color Scheme). `Bohurupi` has no
+Qt theme yet: with it selected, Qt apps keep the theme they had.
+
+Qt draws SVG icon themes (Papirus, Qogir, ...) only with its SVG plugins:
+`qt6-svg-plugins` and `libqt5svg5` on Debian, recommended by the package.
+KDE apps such as Dolphin (KDE Frameworks 6.8 and later) show Breeze icons
+whatever icon theme qt5ct / qt6ct or `kdeglobals` name: an upstream bug
+([KDE bug 496174](https://bugs.kde.org/show_bug.cgi?id=496174)). Other Qt
+apps use the chosen icons.
+
+Qt apps read the theme when they start: restart a running app to see a
+change.
+
 ### Colors from your own wallpaper: Bohurupi
 
 `Bohurupi` and `Bohurupi Dark` (বহুরূপী, "one of many guises") take their
@@ -91,8 +134,9 @@ colors from whatever wallpaper is set. Select one (in Appearance, or
   points the per-user copies of the Bohurupi themes at them (the same
   copies UI mode uses), recolors the folder icons and reloads the themes.
 - It runs as the systemd user service `shopno-accent-watcher.service`,
-  enabled for everyone, which follows wallpaper and theme changes and does
-  nothing while another theme is selected. It restarts if it stops, and
+  enabled for everyone, which follows wallpaper and theme changes. With
+  another theme selected it leaves the colors alone; for the six fixed
+  themes it sets their wallpaper, frames, folders and Qt theme (above). It restarts if it stops, and
   catches changes made while it was down. Plain Xfce sessions start it
   from an XDG autostart entry.
 - Bohurupi was called `Wallpaper` in 0.3.0. At login the watcher moves a
@@ -154,13 +198,14 @@ One source builds several packages, so each part can be installed alone:
 
 | package | installs |
 |---|---|
-| `shopno-desktop-look` | metapackage: installs the two below |
+| `shopno-desktop-look` | metapackage: installs the three below |
 | `shopno-gtk-themes` | the eight themes (six palettes, `Bohurupi`, `Bohurupi Dark`) and their `HiDPI` window frames in `/usr/share/themes` |
+| `shopno-kvantum-themes` | the six Kvantum (Qt) themes (no Bohurupi yet) in `/usr/share/Kvantum` and their KDE color schemes; recommends Kvantum |
 | `shopno-wallpapers` | the six wallpapers in `/usr/share/backgrounds` |
 | `shopno-theme-tools` | `shopno-palette-switcher`, `shopno-icon-accent`, `shopno-ui-mode`, `shopno-accent-watcher` (recommended by the metapackage) |
 
-`install-tools.sh` installs the tools' files for every package;
-Kvantum themes will be a package of their own.
+`install-tools.sh` installs the tools' files and `install-kvantum.sh` the
+Kvantum themes, for every package.
 
 GitHub CI (`.github/workflows/packages.yml`) builds and test-installs them
 on every pull request that touches the themes or packaging:
@@ -200,6 +245,13 @@ Options:
 
 Requirements: GTK `>= 3.24`; `sassc` and `python3-cairo` to build;
 `gtk2-engines-murrine` for GTK 2 apps.
+
+The Kvantum themes install on their own:
+
+```sh
+./install-kvantum.sh                 # into ~/.config/Kvantum (and ~/.local/share/color-schemes)
+sudo ./install-kvantum.sh            # system-wide, /usr/share/Kvantum (and /usr/share/color-schemes)
+```
 
 ## Colors are runtime tokens
 
@@ -333,6 +385,15 @@ SASS builds.
 - `src/xfwm4/render.py` draws the xfwm4 window frame from a colors file
   (xfwm4 can't read GTK named colors), at 1x or 2x:
   `python3 src/xfwm4/render.py src/colors/colors.css /tmp/xfwm4 --scale 2`
+- `src/kvantum/build.py` builds a Kvantum theme from a colors file (Kvantum
+  can't read named colors either). Both variants start from the same
+  shapes, Fluent KDE's dark solid theme (`fluent.svg`, `fluent.kvconfig`),
+  and each painted shape is recolored by the widget it belongs to and its
+  role there, not by its old color:
+  `python3 src/kvantum/build.py src/colors/colors-dark.css dark PadmaDark /tmp/Padma`
+  It writes the matching KDE color scheme (`PadmaDark.colors`) next to it.
+  To see it: `kvantumpreview` with `QT_STYLE_OVERRIDE=kvantum` and the
+  theme selected in `kvantum.kvconfig`.
 
 ## Known limits
 
@@ -341,4 +402,6 @@ SASS builds.
 - labwc (Wayland) decorations and the thumbnails still use Fluent's colors.
 - xfwm4 draws one compositor shadow, so windows get an approximation of
   elevation 2.
-- Qt apps need Kvantum with matching values.
+- Qt apps follow the theme only with Kvantum as their style (qt5ct / qt6ct
+  set up as above), and only when they start. KDE apps (Dolphin, ...) keep
+  Breeze icons outside Plasma (KDE bug 496174).

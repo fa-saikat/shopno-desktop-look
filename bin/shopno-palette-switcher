@@ -5,13 +5,20 @@
 #   shopno-palette-switcher padma|krishnachura|borsha|bohurupi [light|dark]
 #   shopno-palette-switcher              show the current palette
 #   shopno-palette-switcher --list       list the palettes
+#   shopno-palette-switcher --from-theme the rest for the GTK theme already
+#                                        selected (shopno-accent-watcher runs
+#                                        this when Settings › Appearance
+#                                        selects one of the six themes)
 #
 # Sets the GTK theme ("Padma", "Padma Dark", ...), the xfwm4 theme (the
 # "<theme> HiDPI" frames on 2x screens) and the matching wallpaper on every
 # monitor and workspace. If ~/.config/gtk-4.0/gtk.css links to a Shopno
 # theme's libadwaita.css, it is pointed at the new theme too, and folder
 # icons follow the new accent through shopno-icon-accent (unless turned off
-# with shopno-icon-accent --off). The themes and wallpapers come from
+# with shopno-icon-accent --off). Qt apps get the matching Kvantum theme
+# ("PadmaDark", ...) in ~/.config/Kvantum/kvantum.kvconfig, and KDE apps its
+# color scheme in ~/.config/kdeglobals, when shopno-kvantum-themes is
+# installed. The themes and wallpapers come from
 # shopno-gtk-themes and shopno-wallpapers.
 
 set -euo pipefail
@@ -24,8 +31,10 @@ IFS=: read -r -a DATA_DIRS <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 usage() {
   cat << EOF
 Usage: $(basename "$0") <palette> [light|dark]
-       $(basename "$0")            show the current palette
-       $(basename "$0") --list     list the palettes
+       $(basename "$0")              show the current palette
+       $(basename "$0") --list       list the palettes
+       $(basename "$0") --from-theme wallpaper, frames, icons and Qt for the
+                                     GTK theme already selected
 
 Palettes: ${PALETTES[*]}
 Without light or dark, the current variant is kept. "bohurupi" keeps your
@@ -140,6 +149,42 @@ update_libadwaita() {
   [[ "$target" == "$new" ]] || ln -sfn "$new" "$link"
 }
 
+# Set key=value in [section] of an INI file, keeping everything else in it.
+set_ini() { # file section key value
+  local file="$1"
+  mkdir -p "$(dirname "$file")"
+  touch "$file"
+  awk -v s="$2" -v k="$3" -v v="$4" '
+    /^[[:space:]]*\[/ {
+      if (sec == s && !done) { print k "=" v; done = 1 }
+      sec = $0; gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", sec)
+      if (sec == s) found = 1
+    }
+    sec == s && index($0, k "=") == 1 { if (!done) { print k "=" v; done = 1 }; next }
+    { print }
+    END {
+      if (!found) { if (NR) print ""; print "[" s "]"; print k "=" v }
+      else if (!done) print k "=" v
+    }' "$file" > "$file.new" && mv "$file.new" "$file"
+}
+
+# Select the palette's Kvantum theme ("Padma Dark" -> "PadmaDark", kept in
+# the "Padma" folder) and, for KDE apps (which take their text and list
+# colors from a KDE color scheme, not from Kvantum), its color scheme.
+# Qt apps started from now on use them. Bohurupi has no Kvantum theme yet
+# (its colors follow the wallpaper), so for it Qt is left as it is.
+update_kvantum() {
+  local kv="${1// /}" folder="${palette^}" d found=''
+  for d in "$CONFIG_HOME/Kvantum" "${DATA_DIRS[@]/%//Kvantum}"; do
+    [[ -f "$d/$folder/$kv.kvconfig" ]] && { found=1; break; }
+  done
+  [[ -n "$found" ]] || return 0
+  set_ini "$CONFIG_HOME/Kvantum/kvantum.kvconfig" General theme "$kv"
+  find_data "color-schemes/$kv.colors" > /dev/null \
+    && set_ini "$CONFIG_HOME/kdeglobals" UiSettings ColorScheme "$kv"
+  kvantum_theme="$kv"
+}
+
 # ---------------------------------------------------------------- main
 
 case "${1:-}" in
@@ -161,15 +206,32 @@ if [[ $# -eq 0 ]]; then
   exit 0
 fi
 
+# One switch at a time: the watcher runs --from-theme when it sees the theme
+# change, which a switch from the command line does too.
+lock="${XDG_RUNTIME_DIR:-$CONFIG_HOME/shopno}/shopno-palette-switcher.lock"
+mkdir -p "$(dirname "$lock")"
+exec 9> "$lock"
+flock -w 60 9 || true
+
+current_gtk="$(xq -c xsettings -p /Net/ThemeName || true)"
+current_wm="$(xq -c xfwm4 -p /general/theme || true)"
+
+from_theme=''
+if [[ "$1" == --from-theme ]]; then
+  [[ $# -eq 1 ]] || { usage >&2; exit 1; }
+  # Only the six fixed palettes: Bohurupi's watcher takes care of it
+  current="$(palette_of "$current_gtk")"
+  [[ -n "$current" && "${current% *}" != bohurupi ]] || exit 0
+  from_theme=1
+  set -- $current
+fi
+
 palette="${1,,}"
 [[ "$palette" == wallpaper ]] && palette=bohurupi     # its name in 0.3.0
 variant="${2:-}"
 [[ $# -le 2 ]] || { usage >&2; exit 1; }
 [[ " ${PALETTES[*]} " == *" $palette "* ]] || die "unknown palette '$1' (${PALETTES[*]})"
 [[ -z "$variant" || "$variant" == light || "$variant" == dark ]] || die "expected light or dark, not '$variant'"
-
-current_gtk="$(xq -c xsettings -p /Net/ThemeName || true)"
-current_wm="$(xq -c xfwm4 -p /general/theme || true)"
 if [[ -z "$variant" ]]; then
   [[ "$current_gtk" == *Dark || "$current_gtk" == *-dark ]] && variant=dark || variant=light
 fi
@@ -193,8 +255,10 @@ if [[ "$current_wm" == *" HiDPI" || "$current_wm" == *-xhdpi || "${scale:-1}" -g
 fi
 
 [[ -n "$wallpaper" ]] && set_wallpaper "$wallpaper"
-set_reloading xsettings /Net/ThemeName "$theme" Adwaita 0.4
-if xq -c xfwm4 -p /general/theme > /dev/null; then
+[[ -n "$from_theme" ]] || set_reloading xsettings /Net/ThemeName "$theme" Adwaita 0.4
+if [[ -n "$from_theme" ]]; then
+  [[ "$current_wm" == "$wm_theme" ]] || xq -c xfwm4 -p /general/theme -s "$wm_theme" || true
+elif xq -c xfwm4 -p /general/theme > /dev/null; then
   set_reloading xfwm4 /general/theme "$wm_theme" Default 0.3
 fi
 # Bohurupi: its watcher service applies the wallpaper's colors
@@ -204,10 +268,14 @@ if [[ "$palette" == bohurupi ]] && command -v shopno-accent-watcher > /dev/null 
   shopno-accent-watcher > /dev/null || true
 fi
 update_libadwaita "$theme"
+kvantum_theme=''
+update_kvantum "$theme"
 
 # Folder icons in the new accent (unless turned off with shopno-icon-accent --off)
 if command -v shopno-icon-accent > /dev/null; then
   shopno-icon-accent --auto || true
 fi
 
-echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper ${wallpaper:+$(basename "$wallpaper")}${wallpaper:-unchanged}."
+wallpaper_name=unchanged
+[[ -n "$wallpaper" ]] && wallpaper_name="$(basename "$wallpaper")"
+echo "Palette: $palette ($variant): GTK theme \"$theme\", window frames \"$wm_theme\", wallpaper $wallpaper_name${kvantum_theme:+, Qt (Kvantum) theme \"$kvantum_theme\"}."

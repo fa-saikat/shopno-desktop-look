@@ -23,7 +23,12 @@ shopno-ui-mode) point at. Then it recolors the folder icons
 (shopno-padma-light.jpg, ...) get their palette's exact colors instead, and
 a wallpaper with no clear color gets Padma's.
 
-With any other GTK theme selected, it does nothing.
+With any other GTK theme selected, it leaves the colors alone. While
+watching, selecting one of the six fixed themes (Padma, Padma Dark,
+Krishnachura, ..., in Settings › Appearance or elsewhere) runs
+"shopno-palette-switcher --from-theme", which sets that theme's wallpaper,
+window frames, folder colors and Qt theme, as switching from the command
+line does.
 """
 
 import argparse
@@ -515,7 +520,9 @@ def toggle(channel, prop, value, other, delay):
         json.dump({'channel': channel, 'prop': prop, 'value': value, 'other': other}, f)
     xfconf('-c', channel, '-p', prop, '-s', other)
     time.sleep(delay)
-    xfconf('-c', channel, '-p', prop, '-s', value)
+    # unless another theme was selected meanwhile
+    if xfconf('-c', channel, '-p', prop) == other:
+        xfconf('-c', channel, '-p', prop, '-s', value)
     os.remove(RELOADING)
 
 
@@ -630,6 +637,21 @@ def apply_if_needed(why):
         print('shopno-accent-watcher: %s: %s' % (wp, e), file=sys.stderr)
 
 
+FIXED_THEMES = {'%s%s' % (p, v) for p in ('Padma', 'Krishnachura', 'Borsha')
+                for v in ('', ' Dark')}
+
+
+def follow_fixed_theme(theme):
+    """One of the six fixed themes was selected: the rest goes with it."""
+    if theme not in FIXED_THEMES or not shutil.which('shopno-palette-switcher'):
+        return
+    log('theme changed to %s: applying its wallpaper, frames and icons' % theme)
+    try:
+        subprocess.run(['shopno-palette-switcher', '--from-theme'], stdout=subprocess.DEVNULL)
+    except OSError as e:
+        print('shopno-accent-watcher: shopno-palette-switcher: %s' % e, file=sys.stderr)
+
+
 def watch():
     events = queue.Queue()
     channels = ('xfce4-desktop', 'xsettings')
@@ -652,6 +674,9 @@ def watch():
     finish_reload()
     migrate()
     apply_if_needed('start')
+    # The theme as last seen settled: reloads toggle through Adwaita and back
+    # to the same theme, which is not a change.
+    theme = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
     while True:
         channel, prop = events.get()
         if channel == 'error':
@@ -665,6 +690,10 @@ def watch():
         elif channel == 'xsettings' and prop == '/Net/ThemeName':
             time.sleep(0.6)     # our own reload toggles through Adwaita
             apply_if_needed('theme changed')
+            now = xfconf('-c', 'xsettings', '-p', '/Net/ThemeName')
+            if now != theme:
+                theme = now
+                follow_fixed_theme(now)
 
 
 def status():

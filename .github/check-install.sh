@@ -1,13 +1,13 @@
 #!/bin/bash
 # Checks installed shopno-desktop-look packages: the metapackage,
-# shopno-gtk-themes (the six themes), shopno-wallpapers and
+# shopno-gtk-themes (the six themes), shopno-kvantum-themes, shopno-wallpapers and
 # shopno-theme-tools (shopno-palette-switcher, shopno-icon-accent,
 # shopno-ui-mode, shopno-accent-watcher), and nothing else.
 set -euo pipefail
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-for pkg in shopno-desktop-look shopno-gtk-themes shopno-wallpapers shopno-theme-tools; do
+for pkg in shopno-desktop-look shopno-gtk-themes shopno-kvantum-themes shopno-wallpapers shopno-theme-tools; do
   if command -v dpkg-query > /dev/null; then
     dpkg-query -W "$pkg" > /dev/null
   elif command -v rpm > /dev/null; then
@@ -31,6 +31,28 @@ for theme in Padma Krishnachura Borsha Bohurupi; do
     [[ ${#assets[@]} -gt 100 ]] || fail "$dir/gtk-2.0/assets has ${#assets[@]} images"
   done
 done
+
+# Kvantum (Qt): light and dark in each palette's folder, in the palette's
+# colors (no Fluent blue left), opaque, and the KDE color scheme of each;
+# none for Bohurupi yet
+for theme in Padma Krishnachura Borsha; do
+  for name in "$theme" "${theme}Dark"; do
+    for f in "$name.kvconfig" "$name.svg"; do
+      test -s "/usr/share/Kvantum/$theme/$f" || fail "missing: /usr/share/Kvantum/$theme/$f"
+    done
+    if grep -qi '#0078D4' "/usr/share/Kvantum/$theme/$name".{kvconfig,svg}; then fail "Fluent blue in Kvantum $name"; fi
+    grep -qx 'translucent_windows=false' "/usr/share/Kvantum/$theme/$name.kvconfig" || fail "Kvantum $name translucent"
+    grep -q '^\[Colors:View\]' "/usr/share/color-schemes/$name.colors" || fail "no KDE color scheme $name"
+  done
+done
+[[ ! -e /usr/share/Kvantum/Bohurupi && ! -e /usr/share/color-schemes/Bohurupi.colors ]] || fail "Bohurupi Qt theme shipped"
+grep -qx 'highlight.color=#d3e8e2' /usr/share/Kvantum/Padma/Padma.kvconfig || fail "Kvantum Padma selection not accent-soft"
+grep -qi 'fill="#0f766e"' /usr/share/Kvantum/Padma/Padma.svg || fail "Kvantum Padma accent missing"
+# selection accent-soft with ink text, dark text in the light scheme
+sed -n '/^\[Colors:Selection\]/,/^$/p' /usr/share/color-schemes/Padma.colors \
+  | grep -qx 'BackgroundNormal=211,232,226' || fail "KDE Padma selection not accent-soft"
+sed -n '/^\[Colors:View\]/,/^$/p' /usr/share/color-schemes/PadmaDark.colors \
+  | grep -qx 'ForegroundNormal=233,239,238' || fail "KDE PadmaDark text not ink"
 
 # 2x window frames: window-manager-only themes, so no GTK directories
 for theme in Padma Krishnachura Borsha Bohurupi; do
@@ -69,4 +91,4 @@ for f in python/shopno_overlay.py build/xfwm4/render.py build/gtk/libadwaita.py 
   [[ -f "/usr/share/shopno/$f" ]] || fail "missing /usr/share/shopno/$f"
 done
 [[ -f /etc/xdg/autostart/shopno-accent-watcher.desktop ]] || fail "no watcher autostart entry"
-echo "shopno-desktop-look: 4 packages, 8 themes (+8 HiDPI frames) and 6 wallpapers installed"
+echo "shopno-desktop-look: 5 packages, 8 themes (+8 HiDPI frames, 6 Kvantum themes) and 6 wallpapers installed"

@@ -1,6 +1,7 @@
 #!/usr/bin/make -f
 
 THEMES := $(CURDIR)/debian/shopno-gtk-themes
+KVANTUM := $(CURDIR)/debian/shopno-kvantum-themes
 WALLPAPERS := $(CURDIR)/debian/shopno-wallpapers
 TOOLS := $(CURDIR)/debian/shopno-theme-tools
 
@@ -14,6 +15,7 @@ override_dh_auto_install:
 	./install.sh -d $(THEMES)/usr/share/themes
 	# The license is in /usr/share/doc/<package>/copyright.
 	rm -f $(THEMES)/usr/share/themes/*/COPYING
+	./install-kvantum.sh -d $(KVANTUM)/usr/share/Kvantum -c $(KVANTUM)/usr/share/color-schemes
 	install -Dm644 -t $(WALLPAPERS)/usr/share/backgrounds src/wallpapers/*.jpg
 	./install-tools.sh $(TOOLS)
 
