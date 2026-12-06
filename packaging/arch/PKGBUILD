@@ -2,7 +2,7 @@
 
 pkgbase=shopno-desktop-look
 pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-kvantum-themes' 'shopno-wallpapers' 'shopno-theme-tools')
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc='ShopnoOS desktop look'
 arch=('any')

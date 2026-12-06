@@ -1,5 +1,5 @@
 Name:           shopno-desktop-look
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        ShopnoOS desktop look (metapackage)
 
@@ -160,6 +160,19 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %config(noreplace) %{_sysconfdir}/xdg/autostart/shopno-accent-watcher.desktop
 
 %changelog
+* Mon Dec 07 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.4.1-1
+- New package shopno-kvantum-themes, installed by shopno-desktop-look:
+  Padma, Krishnachura and Borsha, light and dark, as Kvantum themes for Qt
+  apps, with matching KDE color schemes; recommends Kvantum and the Qt SVG
+  plugins. Bohurupi has no Qt theme yet (#31).
+- shopno-palette-switcher selects the palette's Kvantum theme and KDE color
+  scheme.
+- Picking one of the six fixed themes in Settings > Appearance sets its
+  wallpaper, window frames, folder colors and Qt theme
+  (shopno-palette-switcher --from-theme, run by shopno-accent-watcher).
+- shopno-accent-watcher: a theme picked during its reload is no longer put
+  back to Bohurupi (#32).
+
 * Thu Dec 03 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.4.0-1
 - Rename the Wallpaper and Wallpaper Dark themes, whose colors follow the
   user's wallpaper, to Bohurupi and Bohurupi Dark (frames: Bohurupi HiDPI,
