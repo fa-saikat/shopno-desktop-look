@@ -10,7 +10,14 @@ License: GPL-3+
 Comment: Forked from the Fluent GTK theme,
  https://github.com/vinceliuice/Fluent-gtk-theme
 
-Files: src/xfwm4/render.py src/colors/* packaging/*
+Files: src/kvantum/fluent.svg src/kvantum/fluent.kvconfig
+Copyright: 2021-2025 Vince Liuice (vinceliuice)
+License: GPL-3+
+Comment: From the Fluent KDE theme (Kvantum/Fluent-solid/FluentDark),
+ https://github.com/vinceliuice/Fluent-kde, itself based on KvAdapta by
+ Tsu Jan. src/kvantum/build.py recolors them for each palette.
+
+Files: src/xfwm4/render.py src/kvantum/build.py src/colors/* packaging/*
 Copyright: 2026 FA Saikat
 License: GPL-3+
 

@@ -22,6 +22,15 @@ wait_accent() { # theme value [-dark]: wait up to 15 s for the watcher
   fail "$1 accent $(accent "$1" "${3:-}" 2> /dev/null || echo none), expected $2"
 }
 
+wait_prop() { # channel property value: wait up to 15 s
+  local _
+  for _ in $(seq 30); do
+    [[ "$(xq -c "$1" -p "$2")" == "$3" ]] && return 0
+    sleep 0.5
+  done
+  fail "$1 $2 = '$(xq -c "$1" -p "$2")', expected '$3'"
+}
+
 # Test images: a green gradient and a plain grey
 python3 - "$IMG" << 'PY'
 import cairo, sys
@@ -82,8 +91,20 @@ trap 'kill $WATCH 2> /dev/null || true' EXIT
 sleep 2
 xset xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-borsha-light.jpg
 wait_accent Bohurupi '#3b5bdb'
+# a fixed theme, as Settings › Appearance selects it: its wallpaper and frames
 xset xsettings /Net/ThemeName Padma
-sleep 2
+wait_prop xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-padma-light.jpg
+wait_prop xfwm4 /general/theme "Padma HiDPI"
+xset xsettings /Net/ThemeName "Borsha Dark"
+wait_prop xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-borsha-dark.jpg
+wait_prop xfwm4 /general/theme "Borsha Dark HiDPI"
+# a reload (through Adwaita and back) keeps the user's own wallpaper
+xset xfce4-desktop "$KEY" "$IMG/grey.png"
+xset xsettings /Net/ThemeName Adwaita; sleep 0.3; xset xsettings /Net/ThemeName "Borsha Dark"
+sleep 3
+[[ "$(xq -c xfce4-desktop -p "$KEY")" == "$IMG/grey.png" ]] || fail "a reload replaced the wallpaper"
+xset xsettings /Net/ThemeName Padma
+wait_prop xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-padma-light.jpg
 xset xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-krishnachura-light.jpg
 sleep 4
 [[ "$(accent Bohurupi)" == '#3b5bdb' ]] || fail "watcher acted under Padma"

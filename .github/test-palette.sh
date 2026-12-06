@@ -38,6 +38,23 @@ xq -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s 2
 shopno-palette-switcher borsha light > /dev/null
 expect xfwm4 /general/theme "Borsha HiDPI"
 
+# --from-theme: the rest for a theme selected elsewhere (Settings ›
+# Appearance), without touching the GTK theme; nothing for others.
+xq -c xsettings -p /Gdk/WindowScalingFactor -s 1
+xq -c xfwm4 -p /general/theme -s Default
+xq -c xsettings -p /Net/ThemeName -s "Krishnachura Dark"
+shopno-palette-switcher --from-theme > /dev/null
+expect xsettings /Net/ThemeName "Krishnachura Dark"
+expect xfwm4 /general/theme "Krishnachura Dark"
+expect xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-krishnachura-dark.jpg
+for t in Adwaita Bohurupi; do
+  xq -c xsettings -p /Net/ThemeName -s "$t"
+  shopno-palette-switcher --from-theme > /dev/null || fail "--from-theme failed under $t"
+  expect xfwm4 /general/theme "Krishnachura Dark"
+  expect xfce4-desktop "$KEY" /usr/share/backgrounds/shopno-krishnachura-dark.jpg
+done
+shopno-palette-switcher borsha light > /dev/null
+
 # libadwaita: repoint a Shopno link, leave a user's own file alone.
 mkdir -p "$HOME/.config/gtk-4.0"
 ln -sf "/usr/share/themes/Padma/gtk-4.0/libadwaita.css" "$HOME/.config/gtk-4.0/gtk.css"
@@ -48,6 +65,28 @@ rm "$HOME/.config/gtk-4.0/gtk.css"; echo '/* mine */' > "$HOME/.config/gtk-4.0/g
 shopno-palette-switcher padma > /dev/null
 [[ ! -L "$HOME/.config/gtk-4.0/gtk.css" && "$(cat "$HOME/.config/gtk-4.0/gtk.css")" == '/* mine */' ]] \
   || fail "user's gtk.css changed"
+
+# Qt: the matching Kvantum theme and KDE color scheme, rest of both files kept
+KV="$HOME/.config/Kvantum/kvantum.kvconfig"
+KG="$HOME/.config/kdeglobals"
+mkdir -p "$(dirname "$KV")"
+printf '[General]\ntheme=KvFlat\n\n[Applications]\nKvFlat=okular\n' > "$KV"
+printf '[KDE]\nSingleClick=false\n' > "$KG"
+shopno-palette-switcher borsha dark > /dev/null
+grep -qx 'theme=BorshaDark' "$KV" || fail "Kvantum theme not BorshaDark: $(cat "$KV")"
+grep -qx 'KvFlat=okular' "$KV" || fail "kvantum.kvconfig lost its other settings"
+[[ $(grep -c '^theme=' "$KV") == 1 ]] || fail "two Kvantum themes in kvantum.kvconfig"
+sed -n '/^\[UiSettings\]/,/^\[/p' "$KG" | grep -qx 'ColorScheme=BorshaDark' || fail "KDE scheme not BorshaDark: $(cat "$KG")"
+grep -qx 'SingleClick=false' "$KG" || fail "kdeglobals lost its other settings"
+shopno-palette-switcher padma dark > /dev/null
+[[ $(grep -c '^ColorScheme=' "$KG") == 1 ]] && grep -qx 'ColorScheme=PadmaDark' "$KG" || fail "KDE scheme not PadmaDark: $(cat "$KG")"
+rm "$KV" "$KG"
+shopno-palette-switcher padma light > /dev/null
+grep -qx 'theme=Padma' "$KV" || fail "no kvantum.kvconfig written"
+grep -qx 'ColorScheme=Padma' "$KG" || fail "no kdeglobals written"
+# Bohurupi has no Qt theme yet: Qt is left as it is
+shopno-palette-switcher bohurupi light > /dev/null
+grep -qx 'theme=Padma' "$KV" && grep -qx 'ColorScheme=Padma' "$KG" || fail "Qt changed for Bohurupi"
 
 # Errors
 ! shopno-palette-switcher nope 2> /dev/null || fail "accepted an unknown palette"

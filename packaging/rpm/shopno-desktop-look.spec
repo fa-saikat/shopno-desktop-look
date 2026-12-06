@@ -14,12 +14,13 @@ BuildRequires:  sassc
 BuildRequires:  systemd-rpm-macros
 
 Requires:       shopno-gtk-themes = %{version}-%{release}
+Requires:       shopno-kvantum-themes = %{version}-%{release}
 Requires:       shopno-wallpapers = %{version}-%{release}
 Recommends:     shopno-theme-tools = %{version}-%{release}
 
 %description
-Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK
-and xfwm4 themes, light and dark, and their wallpapers.
+Installs the ShopnoOS desktop look: the Padma, Krishnachura and Borsha GTK,
+xfwm4 and Kvantum (Qt) themes, light and dark, and their wallpapers.
 
 %package -n shopno-gtk-themes
 Summary:        Padma, Krishnachura, Borsha and Bohurupi GTK and xfwm4 themes
@@ -35,6 +36,26 @@ Bohurupi and Bohurupi Dark start with Padma's colors and take the colors
 of the user's own wallpaper with shopno-accent-watcher (shopno-theme-tools).
 
 Based on the Fluent GTK theme by vinceliuice.
+
+%package -n shopno-kvantum-themes
+Summary:        Padma, Krishnachura and Borsha Kvantum (Qt) themes
+Recommends:     kvantum
+# Qt draws SVG icon themes (Papirus, Qogir, ...) only with the SVG plugins
+Recommends:     qt6-qtsvg
+Recommends:     qt5-qtsvg
+
+%description -n shopno-kvantum-themes
+The ShopnoOS themes for Qt apps, for the Kvantum style engine, each in light
+and dark: Padma, PadmaDark, Krishnachura, KrishnachuraDark, Borsha and
+BorshaDark. They match the GTK themes in shopno-gtk-themes: the same
+palette, 4px corners, and selection in the soft accent. Bohurupi has no Qt
+theme yet.
+
+Each comes with the matching KDE color scheme, which KDE apps need besides
+Kvantum. shopno-palette-switcher (shopno-theme-tools) selects both; Qt apps
+use them when Kvantum is their style (for example through qt5ct and qt6ct).
+
+Based on the Fluent KDE theme by vinceliuice.
 
 %package -n shopno-wallpapers
 Summary:        Padma, Krishnachura and Borsha wallpapers
@@ -71,8 +92,9 @@ and glass (translucent, blurred by picom as a systemd user service), with
 an optional taskbar in the palette's deep accent.
 
 shopno-accent-watcher gives the Bohurupi theme the colors of the user's
-own wallpaper and follows wallpaper changes, as a systemd user service
-that is idle unless the Bohurupi theme is selected.
+own wallpaper and follows wallpaper changes, as a systemd user service.
+When one of the six fixed themes is picked in Settings › Appearance, it
+sets that theme's wallpaper, window frames, folder colors and Qt theme.
 
 %prep
 %autosetup
@@ -83,6 +105,7 @@ that is idle unless the Bohurupi theme is selected.
 %install
 ./install.sh -d %{buildroot}%{_datadir}/themes
 rm -f %{buildroot}%{_datadir}/themes/*/COPYING
+./install-kvantum.sh -d %{buildroot}%{_datadir}/Kvantum -c %{buildroot}%{_datadir}/color-schemes
 install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 ./install-tools.sh %{buildroot}
 
@@ -108,6 +131,15 @@ install -Dm644 -t %{buildroot}%{_datadir}/backgrounds src/wallpapers/*.jpg
 %{_datadir}/themes/Bohurupi\ Dark
 %{_datadir}/themes/Bohurupi\ HiDPI
 %{_datadir}/themes/Bohurupi\ Dark\ HiDPI
+
+%files -n shopno-kvantum-themes
+%license COPYING
+%{_datadir}/Kvantum/Padma
+%{_datadir}/Kvantum/Krishnachura
+%{_datadir}/Kvantum/Borsha
+%{_datadir}/color-schemes/Padma*.colors
+%{_datadir}/color-schemes/Krishnachura*.colors
+%{_datadir}/color-schemes/Borsha*.colors
 
 %files -n shopno-wallpapers
 %license COPYING

@@ -1,7 +1,7 @@
 # Maintainer: FA Saikat <fahimabrar.saikat@gmail.com>
 
 pkgbase=shopno-desktop-look
-pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-wallpapers' 'shopno-theme-tools')
+pkgname=('shopno-desktop-look' 'shopno-gtk-themes' 'shopno-kvantum-themes' 'shopno-wallpapers' 'shopno-theme-tools')
 pkgver=0.4.0
 pkgrel=1
 pkgdesc='ShopnoOS desktop look'
@@ -20,11 +20,14 @@ build() {
   rm -rf "$srcdir/themes"
   ./install.sh -d "$srcdir/themes"
   rm -f "$srcdir"/themes/*/COPYING
+  rm -rf "$srcdir/kvantum" "$srcdir/color-schemes"
+  ./install-kvantum.sh -d "$srcdir/kvantum" -c "$srcdir/color-schemes"
 }
 
 package_shopno-desktop-look() {
   pkgdesc='ShopnoOS desktop look (metapackage): themes and wallpapers'
-  depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-wallpapers=$pkgver-$pkgrel")
+  depends=("shopno-gtk-themes=$pkgver-$pkgrel" "shopno-kvantum-themes=$pkgver-$pkgrel"
+           "shopno-wallpapers=$pkgver-$pkgrel")
   optdepends=("shopno-theme-tools: shopno-palette-switcher, switch palettes in one command")
 }
 
@@ -33,6 +36,17 @@ package_shopno-gtk-themes() {
   optdepends=('gtk-engine-murrine: GTK 2 apps')
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r "$srcdir/themes/." "$pkgdir/usr/share/themes/"
+  install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
+
+package_shopno-kvantum-themes() {
+  pkgdesc='Padma, Krishnachura and Borsha Kvantum (Qt) themes'
+  optdepends=('kvantum: the Kvantum style engine for Qt apps'
+              'qt6-svg: SVG icon themes in Qt 6 apps'
+              'qt5-svg: SVG icon themes in Qt 5 apps')
+  install -dm755 "$pkgdir/usr/share/Kvantum"
+  cp -r "$srcdir/kvantum/." "$pkgdir/usr/share/Kvantum/"
+  install -Dm644 -t "$pkgdir/usr/share/color-schemes" "$srcdir"/color-schemes/*.colors
   install -Dm644 "$pkgbase-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }
 
