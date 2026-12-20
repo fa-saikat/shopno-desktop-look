@@ -5164,11 +5164,11 @@ window {
     transition: none;
 
     @if $outline =='false' {
-      box-shadow: $shadow-z16, 0 0 0 50px transparent;
+      box-shadow: $shadow-z16, $elevation-2-extents;
     }
 
     @else {
-      box-shadow: $shadow-z16, 0 0 0 1px $divider, 0 0 0 50px transparent;
+      box-shadow: $shadow-z16, 0 0 0 1px $divider, $elevation-2-extents;
     }
 
     &:backdrop {
@@ -5180,11 +5180,11 @@ window {
       // or the jumping will happen during the transition.
 
       @if $outline =='false' {
-        box-shadow: $shadow-z4, 0 0 0 50px transparent;
+        box-shadow: $shadow-z4, $elevation-2-extents;
       }
 
       @else {
-        box-shadow: $shadow-z4, 0 0 0 1px $divider, 0 0 0 50px transparent;
+        box-shadow: $shadow-z4, 0 0 0 1px $divider, $elevation-2-extents;
       }
     }
 

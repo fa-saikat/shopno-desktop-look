@@ -4546,12 +4546,12 @@ decoration {
 
   @if $outline =='false' {
     box-shadow: $shadow-z16,
-      0 15px 30px transparent;
+      $elevation-2-extents;
   }
 
   @else {
     box-shadow: $shadow-z16, 0 0 0 1px $divider,
-      0 15px 30px transparent;
+      $elevation-2-extents;
   }
 
   // this is used for the resize cursor area
@@ -4565,12 +4565,12 @@ decoration {
     // or the jumping will happen during the transition.
     @if $outline =='false' {
       box-shadow: $shadow-z4,
-        0 15px 30px transparent;
+        $elevation-2-extents;
     }
 
     @else {
       box-shadow: $shadow-z4, 0 0 0 1px $divider,
-        0 15px 30px transparent;
+        $elevation-2-extents;
     }
   }
 
