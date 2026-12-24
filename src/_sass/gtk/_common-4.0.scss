@@ -5164,11 +5164,11 @@ window {
     transition: none;
 
     @if $outline =='false' {
-      box-shadow: $shadow-z16, 0 0 0 50px transparent;
+      box-shadow: $elevation-2-extents, $shadow-z16;
     }
 
     @else {
-      box-shadow: $shadow-z16, 0 0 0 1px $divider, 0 0 0 50px transparent;
+      box-shadow: $elevation-2-extents, $shadow-z16, 0 0 0 1px $divider;
     }
 
     &:backdrop {
@@ -5176,15 +5176,15 @@ window {
 
       // the transparent shadow here is to enforce that the shadow extents don't
       // change when we go to backdrop, to prevent jumping windows.
-      // The biggest shadow should be in the same order then in the active state
-      // or the jumping will happen during the transition.
+      // It must come first in both states: GTK animates the lists entry by entry,
+      // so at different positions the extents would dip during the transition.
 
       @if $outline =='false' {
-        box-shadow: $shadow-z4, 0 0 0 50px transparent;
+        box-shadow: $elevation-2-extents, $shadow-z4;
       }
 
       @else {
-        box-shadow: $shadow-z4, 0 0 0 1px $divider, 0 0 0 50px transparent;
+        box-shadow: $elevation-2-extents, $shadow-z4, 0 0 0 1px $divider;
       }
     }
 
